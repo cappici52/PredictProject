@@ -1,5 +1,9 @@
 # Lucky Pixel interaction contract
 
+V6.2 freezes choices before each observation and tracks both ranking modes. A new first62 timestamp controls scoring independently of the original firstV6 snapshot. Keep both histories.
+
+Home now analyzes first prize through the selected date. The two route retains V5. First-prize model selection changes only displayed results. First-prize journal entries have their own creation time and never reuse a previous timestamp to qualify for evaluation.
+
 V5 uses hash navigation for home, statistics, lab, journal and legacy tools. Home and lab use all confirmed draws through the selected date. Keep separate Top 2 and Top 10 rankings, exclude missing tree rankings, and never backfill real predictions. Older sections describe the legacy behavior.
 
 V4 uses the archive through the context date capped at 20 years. Its horizon selector invalidates the result. Replay and chart controls only change the displayed data. The 30-draw year selection precedes the evaluation block. New journal records use 100 draws by default.

@@ -5,6 +5,10 @@ description: A personal Thai lottery statistics workbench in a retro pixel style
 
 # Design System
 
+V6.2 extends the prize view with position choices, score/diversity modes, a near-match filter and model exclusions. Keep the comparison and live tournament visually distinct.
+
+V6.1 opens on the first-prize analysis. Use the six-column digit matrix with explicit weights and a selected-cell readout, and separate exact matches from positional accuracy. Keep two-digit tools accessible via navigation.
+
 V5 separates two independent pick lists, uses the existing heatmap for consensus and moves model comparisons, draw history and legacy tools to labeled navigation destinations.
 
 V4 leads with two yellow primary numbers, compact supporting ranks and a mint cumulative hit chart against a dashed yellow reference. Native selects control the simulation length, chart metric and replay source.

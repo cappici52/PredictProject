@@ -8,6 +8,7 @@ import { analyzeTwo } from './src/two-v3.mjs';
 import { analyzeV4 } from './src/v4.mjs';
 import { analyzeV5 } from './src/v5.mjs';
 import { loadTrees } from './scripts/load-trees.mjs';
+import { analyzeFirst } from './src/first-prize.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const seed = JSON.parse(await readFile(resolve(root,'data/history.json'),'utf8'));
@@ -15,6 +16,21 @@ let state = { draws:seed.draws, lastSuccess:seed.fetchedAt, lastAttempt:null, er
 try { const saved=JSON.parse(await readFile(resolve(root,'data/cache.json'),'utf8')); if(saved.draws?.every(validDraw)) state={...state,...saved,syncing:false}; } catch { /* Seed is the offline fallback. */ }
 let inFlight;
 let trees={}, treeStatus='loading', treeKey='';
+let firstTrees={},firstStatus='loading',firstKey='';
+async function prepareFirst() {
+  const key=JSON.stringify(state.draws.map(d=>[d.date,d.first,d.last2]));
+  if(firstKey===key) return;
+  firstStatus='loading';
+  firstTrees={};
+  try {
+    firstTrees=await loadTrees(state.draws,true);
+    firstKey=key;
+    firstStatus='ready';
+  } catch(error) {
+    firstStatus='unavailable';
+    console.error('First-prize trees unavailable:',error.message);
+  }
+}
 async function prepareTrees() {
   const key=JSON.stringify(state.draws.map(d=>[d.date,d.first,d.last2]));
   if(treeKey===key) return;
@@ -47,7 +63,17 @@ async function recordForecast(latest) {
   try {
     if(journalError) await loadJournal();
     journalError=null;
-    if(latest.date!==state.draws.at(-1)?.date || journal.some(row=>row.after===latest.date)) return;
+    if(latest.date!==state.draws.at(-1)?.date) return;
+    const prior=journal.find(row=>row.after===latest.date);
+    if(prior?.first62) return;
+    const analysis=analyzeFirst(state.draws,latest,firstTrees);
+    const first62=analysis && {created:new Date().toISOString(),model:analysis.defaultId,
+      picks:analysis.picks,groups:{...Object.fromEntries(Object.entries(analysis.variants).map(([id,v])=>[id,v.top.map(t=>t.number)])),
+      spread:analysis.variants.v62.spread.map(t=>t.number)}};
+    if(prior) {
+      if(first62) await saveJournal(journal.map(row=>row===prior?{...row,first62}:row));
+      return;
+    }
     const draws=windowDraws(state.draws,20,new Date(latest.date+'T12:00:00+07:00'));
     const report=forecast(draws,latest,20);
     if(!report) return;
@@ -58,23 +84,27 @@ async function recordForecast(latest) {
     const v5=result && {groups:{...result.groups,v1,v2:report.two.blend,v3:analyzeTwo(draws,latest).top.map(t=>t.number),
       final:v4?.top.map(t=>t.number)??[]},short:result.short,wide:result.wide,
       top2:result.top2,top10:result.top10,count:state.draws.length};
-    const entry={after:latest.date,created:new Date().toISOString(),years:20,count:draws.length,v5,
+    const entry={after:latest.date,created:new Date().toISOString(),years:20,count:draws.length,v5,first62,
       two:snapshot(report.two),six:snapshot(report.six),
       v3:v5?.groups.v3??analyzeTwo(draws,latest).top.map(item=>item.number),
       v4:v4 && {year:v4.year,total:v4.total,numbers:v4.top.map(item=>item.number)}};
-    const next=[entry,...journal];
-    await writeFile(journalPath+'.tmp',JSON.stringify(next));
-    await rename(journalPath+'.tmp',journalPath);
-    journal=next;
+    await saveJournal([entry,...journal]);
   } catch { journalError='อ่านหรือบันทึกประวัติไม่ได้ ระบบจะลองใหม่เมื่อเชื่อมต่อ GLO ครั้งถัดไป'; }
+}
+async function saveJournal(next) {
+  await writeFile(journalPath+'.tmp',JSON.stringify(next));
+  await rename(journalPath+'.tmp',journalPath);
+  journal=next;
 }
 function publicData() {
   const records=journal.map(row=>{
     const next=state.draws.find(d=>d.date>row.after);
     const excluded=!!next && next.date<=bangkokDay.format(new Date(row.created));
-    return {...row,excluded,actual:!excluded && next?.source==='glo'?next:null};
+    const firstExcluded=!!(next && row.firstV6 && next.date<=bangkokDay.format(new Date(row.firstV6.created)));
+    const excluded62=!!(next && row.first62 && next.date<=bangkokDay.format(new Date(row.first62.created)));
+    return {...row,excluded,firstExcluded,excluded62,actual:!excluded && next?.source==='glo'?next:null};
   });
-  return JSON.stringify({...state,records,journalError,trees,treeStatus});
+  return JSON.stringify({...state,records,journalError,trees,treeStatus,firstStatus});
 }
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT || 5173);
@@ -118,10 +148,14 @@ async function refresh() {
       state.draws=[...merged.values()].sort((a,b)=>a.date.localeCompare(b.date));
       state.lastSuccess=new Date().toISOString(); state.error=null;
       await save();
-      await prepareTrees();
+      await Promise.all([prepareTrees(),prepareFirst()]);
       await recordForecast(latest);
     } catch(error) { state.error=`เชื่อมต่อ GLO ไม่สำเร็จ — ใช้ข้อมูลที่บันทึกไว้ (${error.message})`; }
-    finally { if(!treeKey && treeStatus==='loading') await prepareTrees(); state.syncing=false; inFlight=null; }
+    finally {
+      if(firstStatus==='loading') await prepareFirst();
+      if(treeStatus==='loading') await prepareTrees();
+      state.syncing=false; inFlight=null;
+    }
   })();
   return inFlight;
 }
@@ -131,6 +165,10 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
 const server=http.createServer(async(req,res)=>{
   try {
     const url=new URL(req.url,`http://${HOST}:${PORT}`);
+    if(url.pathname==='/api/first-trees' && req.method==='GET') {
+      res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});
+      res.end(JSON.stringify(firstTrees)); return;
+    }
     if(url.pathname==='/api/data' && req.method==='GET') {
       res.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}); res.end(publicData()); return;
     }

@@ -1,0 +1,107 @@
+import { SIX_MODEL_NAMES, sixDistributions } from './six-engine.mjs';
+import {createSelector,diverse} from './selector-six.mjs';
+
+export const firstNames={...SIX_MODEL_NAMES,pairs:'ความถี่คู่ติดกัน',forest:'Random Forest',xgb:'XGBoost',combined:'V6.1 · สูตรผสมรายหลัก'};
+Object.assign(firstNames,{v62:'V6.2 · เลือกสูตรรายหลัก',auto:'ช่วงปีอัตโนมัติรายหลัก',cross:'ความสัมพันธ์ข้ามหลัก',years:'ความถี่ 1–20 ปี',spread:'V6.2 · กระจายเลข'});
+const normalize=row=>{
+  const total=row.reduce((a,b)=>a+b,0);
+  return row.map(v=>v/total);
+};
+const order=(a,b)=>b.score-a.score || a.number.localeCompare(b.number);
+const digits=Array.from({length:10},(_,i)=>i);
+
+// Each independent group contains either one digit or one two-digit pair.
+// The best ten prefixes suffice because later groups have identical suffix choices.
+function ranked(groups) {
+  if(groups.every(g=>Math.max(...g)-Math.min(...g)<1e-12)) return [];
+  let best=[{number:'',score:1}];
+  for(const g of groups) {
+    const choices=g.map((score,i)=>({number:String(i).padStart(g.length===100?2:1,'0'),score})).sort(order).slice(0,10);
+    best=best.flatMap(prefix=>choices.map(c=>({number:prefix.number+c.number,score:prefix.score*c.score}))).sort(order).slice(0,10);
+  }
+  return best;
+}
+
+function models(train,context,trees) {
+  const tables={};
+  for(const id of Object.keys(SIX_MODEL_NAMES)) tables[id]=sixDistributions(train,id,context);
+  const last=train.at(-1);
+  if(last.date===context.date && last.first===context.first && last.last2===context.last2) {
+    const weights=trees?.[last.date];
+    if(weights?.forest && weights?.xgb) {
+      tables.forest=weights.forest.map(normalize);
+      tables.xgb=weights.xgb.map(normalize);
+      tables.combined=tables.ensemble.map((row,j)=>row.map((v,k)=>.5*v+.25*tables.forest[j][k]+.25*tables.xgb[j][k]));
+    }
+  }
+  tables.pairs=[0,2,4].map(j=>{
+    const counts=Array(100).fill(5);
+    for(const d of train) counts[Number(d.first.slice(j,j+2))]++;
+    return normalize(counts);
+  });
+  return tables;
+}
+
+function describe(groups) {
+  const positions=groups.length===6?groups:groups.flatMap(pair=>[
+    digits.map(t=>digits.reduce((s,u)=>s+pair[10*t+u],0)),
+    digits.map(u=>digits.reduce((s,t)=>s+pair[10*t+u],0))
+  ]);
+  return {positions,top:ranked(groups)};
+}
+
+export function analyzeFirst(draws,context=draws.at(-1),trees={}) {
+  if(draws.length<61) return null;
+  const stats={}, total=draws.length-60,history=[],ablation={};
+  const select=createSelector();
+  for(let i=30;i<draws.length;i++) {
+    const train=draws.slice(0,i);
+    const tables=models(train,draws[i-1],trees);
+    const actual=draws[i].first;
+    const {auto,cross,v62,without,picks}=select(train,draws[i-1],tables,actual);
+    if(i<60) continue;
+    Object.assign(tables,{auto,cross,v62});
+    const record={date:draws[i].date,actual,primary:{},picks:picks.map(t=>t.id)};
+    history.push(record);
+    for(const id of new Set([...Object.keys(ablation),...Object.keys(without)])) {
+      const rows=without[id]??v62;
+      const prior=stats.v62;
+      const a=ablation[id]??={id,loss:(prior?.loss??0)*6,correct:prior?.hits.reduce((a,b)=>a+b,0)??0,n:(i-60)*6};
+      for(let p=0;p<6;p++){
+        a.loss-=Math.log(rows[p][+actual[p]]);
+        a.correct+=Number(rows[p].indexOf(Math.max(...rows[p]))===+actual[p]);
+        a.n++;
+      }
+    }
+    for(const [id,groups] of Object.entries(tables)) {
+      const row=stats[id]??={id,loss:0,total:0,issued:0,exact:0,ten:0,hits:Array(6).fill(0),matched:Array(7).fill(0)};
+      const width=6/groups.length;
+      for(let j=0;j<groups.length;j++) row.loss-=Math.log(groups[j][Number(actual.slice(j*width,(j+1)*width))])/6;
+      row.total++;
+      const top=ranked(groups);
+      if(!top.length) continue;
+      row.issued++;
+      const number=top[0].number;
+      record.primary[id]=number;
+      if(id==='v62') {
+        record.top=top.map(t=>t.number);
+        record.spread=diverse(groups).map(t=>t.number);
+      }
+      let matched=0;
+      for(let j=0;j<6;j++) if(number[j]===actual[j]) {row.hits[j]++;matched++;}
+      row.matched[matched]++;
+      if(number===actual) row.exact++;
+      if(top.some(t=>t.number===actual)) row.ten++;
+    }
+  }
+  const results=Object.values(stats).map(r=>({...r,loss:r.loss/r.total,correct:r.hits.reduce((a,b)=>a+b,0)})).sort((a,b)=>a.loss-b.loss);
+  const tables=models(draws,context,trees);
+  const {auto,cross,v62,picks}=select(draws,context,tables);
+  Object.assign(tables,{auto,cross,v62});
+  const variants=Object.fromEntries(Object.entries(tables).map(([id,g])=>[id,describe(g)]));
+  variants.v62.spread=diverse(v62);
+  const counts=Array.from({length:6},(_,p)=>digits.map(k=>draws.filter(d=>Number(d.first[p])===k).length));
+  return {variants,results,total,counts,from:draws[60].date,to:draws.at(-1).date,
+    history,picks,spreadHits:history.filter(r=>r.spread?.includes(r.actual)).length,
+    ablation:Object.values(ablation).map(a=>({...a,loss:a.loss/a.n})),defaultId:'v62'};
+}
