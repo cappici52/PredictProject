@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { countsOf, windowDraws, MODEL_NAMES } from './engine.mjs';
 import { SIX_MODEL_NAMES, SIX_MODEL_DESCRIPTIONS } from './six-engine.mjs';
 import FolkFormulas from './FolkFormulas.jsx';
+import { Dashboard, Journal } from './Dashboard.jsx';
 import './styles.css';
 
 const dateFormat=new Intl.DateTimeFormat('th-TH',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Bangkok'});
@@ -50,7 +51,7 @@ function App(){
     const current=new Worker(new URL('./analysis.worker.js',import.meta.url),{type:'module'});worker.current=current;
     current.onmessage=({data:message})=>{setBusy(false);if(message.error)setCalcError(message.error);else setResult({...message.result,manual:!draws.some(d=>d.date===asOf && d.first===first && d.last2===last2)});current.terminate();};
     current.onerror=()=>{setBusy(false);setCalcError('คำนวณไม่สำเร็จ กรุณาลองอีกครั้ง');current.terminate();};
-    current.postMessage({draws:training,context:{date:asOf,first,last2}});
+    current.postMessage({draws:training,context:{date:asOf,first,last2},years:Number(years)});
   }
   function useLatest(){if(!latest)return;invalidate();setFirst(latest.first);setLast2(latest.last2);setAsOf(latest.date);setErrors({});}
   function exportCsv(){const csv='\uFEFFวันที่,รางวัลที่หนึ่ง,เลขท้ายสองตัว,แหล่งข้อมูล\n'+filtered.map(d=>`${d.date},="${d.first}",="${d.last2}",${d.source==='glo'?'GLO':'คลังข้อมูลเสริม'}`).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download=`lucky-pixel-${years}years.csv`;link.click();URL.revokeObjectURL(url);}
@@ -69,6 +70,7 @@ function App(){
   <div role="status" aria-live="polite">{busy?<div className="analysis-pending">กำลังคำนวณอันดับ และทดสอบสูตรตามจำนวนข้อมูลที่เลือก…</div>:null}{calcError?<p className="error-message">{calcError}</p>:null}</div>
   {result?<Results result={result}/>:!busy?<div className="ready-state"><span className="ready-spark" aria-hidden="true">✧</span><div><strong>ให้ตัวเลขมีที่มา</strong><p>วิเคราะห์เลข 2 ตัว 2 ชุด และเลข 6 ตัว 1 ชุด พร้อม Top 10 ของทั้งสองประเภทและเหตุผลประกอบ</p></div><span className="ready-blocks" aria-hidden="true">▂ ▄ ▆ █</span></div>:null}
   </Panel>
+  <Panel className="calculation"><Journal data={data} dateLabel={dateLabel}/></Panel>
   <FolkFormulas key={`${years}:${asOf}:${first}:${last2}`} draws={draws} years={years} context={{date:asOf,first,last2}}/>
   <details className="methodology" id="methodology"><summary>ข้อมูลมาจากไหน และคำนวณอย่างไร <span>+</span></summary><div className="method-content"><div><h3>แหล่งข้อมูลที่ตรวจสอบได้</h3><p>ข้อมูล GLO {draws.filter(d=>d.source==='glo').length} งวด · ข้อมูลเสริม {draws.filter(d=>d.source!=='glo').length} งวด ข้อมูลใหม่จาก GLO มีลำดับความสำคัญเหนือแหล่งเสริม โดยเก็บเลขศูนย์นำหน้าไว้เสมอ</p><a href="https://gdcatalog.glo.or.th/dataset/dataset_c4-9_01" target="_blank" rel="noreferrer">GLO Open Data ↗</a><a href="https://github.com/zugetor/Machine-Learning-for-thai-Lottery" target="_blank" rel="noreferrer">คลังข้อมูลย้อนหลังเสริม ↗</a></div><div><h3>เลือกสูตรด้วยการทดสอบตามเวลา</h3><p>ใช้ 50% แรกเริ่มฝึก เปรียบเทียบ 4 สูตรในช่วง 30% ถัดไปด้วยค่าความคลาดเคลื่อน Log loss แล้ววัดสูตรที่เลือกกับ 20% สุดท้ายที่กันไว้ ทุกงวดใช้เฉพาะผลก่อนหน้า หากมีข้อมูลน้อยกว่า 60 งวด เลข 2 ตัวใช้ความถี่สะสม ส่วน 6 ตัวใช้ความถี่ปรับเรียบ 10 โดยยังไม่เปรียบเทียบสูตรหรือรายงานผลทดสอบ รางวัลที่หนึ่งเปรียบเทียบ 9 วิธีแยกต่างหาก รวมฐานโอกาสเท่ากัน สูตรเดิม ความถี่ปรับเรียบ งวดใหม่ ความสัมพันธ์หลายระดับ และสูตรผสม เลือกด้วย Log loss รายหลักเฉลี่ยในช่วงเปรียบเทียบ แล้วตรวจชุดหลัก Top 10 และความแม่นรายหลักบนข้อมูล 20% สุดท้ายโดยไม่เปลี่ยนสูตรตามผลทดสอบ</p><p>เป็นแบบจำลองสถิติ ไม่ใช้ AI สนทนาสร้างตัวเลข คะแนนแบบจำลองไม่ใช่โอกาสถูกจริง และยังไม่อ้างว่าชนะการสุ่มได้</p></div></div></details>
   <footer><a className="footer-brand" href="#statistics"><Clover/>LUCKY PIXEL</a><span>อ่านอดีตให้เข้าใจ · ผลงวดหน้ารับประกันไม่ได้</span><span>สร้างไว้ใช้ส่วนตัว <span className="footer-star">✦</span></span></footer></main></>;
@@ -114,6 +116,8 @@ function Results({result}){
   const displayedSix=alternative?.topTen || result.sixTopTen;
   const displayedSixModel=alternative?.model || result.sixModel;
   return <div className="results">
+    <Dashboard report={result.forecast} dateLabel={dateLabel}/>
+    <h3 className="validation-heading">สูตรเดิม · เลือกครั้งเดียวก่อนทดสอบ</h3>
     <div className="results-title"><h3><Icon type="spark"/>ผลการวิเคราะห์งวดถัดจาก {dateLabel(result.context.date)}</h3><span>{MODEL_NAMES[result.model]}</span></div>
     {result.manual?<p className="manual-note">ใช้เลขงวดก่อนที่คุณกรอกเอง ยังไม่ตรงกับข้อมูลยืนยันในคลัง · ไม่บันทึกเป็นผลจริง</p>:null}
     <div className="result-grid">

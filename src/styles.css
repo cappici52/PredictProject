@@ -20,3 +20,22 @@ main{max-width:1390px;margin:auto;padding:0 34px}.intro{display:flex;justify-con
 @media(max-width:540px){.folk-formulas{margin-top:18px;padding:20px 16px}.folk-formulas .panel-heading{align-items:flex-start}.folk-formulas .formula-label{font-size:9px;max-width:65px;text-align:right}.folk-formulas .panel-heading h2{font-size:17px}.folk-context{font-size:11px}.folk-inputs{gap:16px 12px}.folk-inputs .field label{min-height:34px;line-height:1.7}.folk-inputs .field small{font-size:9px}.folk-inputs .calculate-button{margin-top:4px;font-size:12px}.folk-formulas .panel-heading p{font-size:10px;line-height:1.9}.folk-card h3{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media(forced-colors:active){*{scrollbar-color:auto}.heat-cell{border:1px solid ButtonText}.heat-cell.selected{outline:3px solid Highlight}.status-dot{border:2px solid CanvasText}}
+
+.forecast{min-width:0;line-height:1.7}
+.results>.forecast{padding-bottom:24px;border-bottom:2px solid var(--line)}
+.forecast h3,.forecast h4{color:var(--yellow);font-size:16px}
+.forecast p,.forecast .comparison p{font-size:13px;color:var(--muted);margin:10px 0}
+.forecast .comparison{font-size:13px;margin-top:12px}
+.forecast-block{margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
+.forecast .six-verdict,.forecast .active-model>*{color:var(--mint)}
+.forecast [role=alert]{color:var(--error)}
+.forecast .pick-line{display:flex;flex-wrap:wrap;gap:6px}
+.pick-line span{font:700 15px var(--mono);padding:7px 9px;background:var(--bg);border:1px solid var(--line)}
+.pick-line .primary-pick{color:var(--yellow);border-color:var(--yellow)}
+.forecast table{width:100%;border-collapse:collapse;font-size:13px}
+.forecast td,.forecast th{padding:10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.forecast td{font-family:var(--mono)}
+.forecast small{display:block;color:var(--muted);font-size:11px}
+.forecast .table-scroll{max-width:100%;overscroll-behavior-x:contain}
+.forecast summary{min-height:44px}
+@media(max-width:540px){.forecast p,.forecast .comparison p,.forecast table{font-size:12px}.pick-line span{font-size:14px;padding:6px}}

@@ -1,5 +1,7 @@
 # Lucky Pixel interaction contract
 
+The adaptive dashboard supplements the original frozen selections. The worker owns selected-window simulations. The server owns the separate 20-year forecast journal, created only after a successful GLO sync. Never score an entry created on or after its target date. Report withheld rankings separately from misses and keep the experimental blend visible.
+
 ## Business sources
 User brief in this chat: personal use, no password, Thai language, 00–99 last-two prize frequency, yearly filters from 1 through 20, draw-date drilldown, automatic GLO updates, deterministic calculation of two two-digit sets and one six-digit set, plus Top 10 ranked candidates.
 GLO catalog: https://gdcatalog.glo.or.th/dataset/dataset_c4-9_01 ; public latest and archive endpoints. GLO data remains attributed. Supplemental archive data must have its actual source shown.

@@ -5,6 +5,8 @@ description: A personal Thai lottery statistics workbench in a retro pixel style
 
 # Design System
 
+The forecast dashboard reuses the mint comparison tables, local horizontal scroll and native disclosures. Yellow outlines distinguish primary picks from the rest of each ranked list. The journal separates recorded forecasts from historical simulation.
+
 ## Overview
 Product register. A quiet retro research desk: the 100-cell mint heatmap is the signature, with stepped borders and restrained pixel ornament. Thai copy stays readable. Statistical observations never imply guaranteed future wins.
 

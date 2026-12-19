@@ -2,13 +2,53 @@ import http from 'node:http';
 import { readFile, writeFile, rename } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve, extname, sep } from 'node:path';
-import { validDraw } from './src/engine.mjs';
+import { validDraw, windowDraws } from './src/engine.mjs';
+import { forecast } from './src/forecast.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const seed = JSON.parse(await readFile(resolve(root,'data/history.json'),'utf8'));
 let state = { draws:seed.draws, lastSuccess:seed.fetchedAt, lastAttempt:null, error:null, syncing:false };
 try { const saved=JSON.parse(await readFile(resolve(root,'data/cache.json'),'utf8')); if(saved.draws?.every(validDraw)) state={...state,...saved,syncing:false}; } catch { /* Seed is the offline fallback. */ }
 let inFlight;
+const journalPath=resolve(root,'data/predictions.json');
+let journal=[], journalError=null;
+const bangkokDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'});
+async function loadJournal() {
+  try {
+    const saved=JSON.parse(await readFile(journalPath,'utf8'));
+    if(!Array.isArray(saved)) throw new Error();
+    journal=saved;
+  } catch(error) {
+    if(error.code!=='ENOENT') throw error;
+  }
+}
+try { await loadJournal(); } catch { journalError='อ่านประวัติไม่ได้ กรุณาตรวจไฟล์ data/predictions.json'; }
+
+async function recordForecast(latest) {
+  try {
+    if(journalError) await loadJournal();
+    journalError=null;
+    if(latest.date!==state.draws.at(-1)?.date || journal.some(row=>row.after===latest.date)) return;
+    const draws=windowDraws(state.draws,20,new Date(latest.date+'T12:00:00+07:00'));
+    const report=forecast(draws,latest,20);
+    if(!report) return;
+    const snapshot=({chosen,numbers,blend})=>({chosen,numbers,blend});
+    const entry={after:latest.date,created:new Date().toISOString(),years:20,count:draws.length,
+      two:snapshot(report.two),six:snapshot(report.six)};
+    const next=[entry,...journal];
+    await writeFile(journalPath+'.tmp',JSON.stringify(next));
+    await rename(journalPath+'.tmp',journalPath);
+    journal=next;
+  } catch { journalError='อ่านหรือบันทึกประวัติไม่ได้ ระบบจะลองใหม่เมื่อเชื่อมต่อ GLO ครั้งถัดไป'; }
+}
+function publicData() {
+  const records=journal.map(row=>{
+    const next=state.draws.find(d=>d.date>row.after);
+    const excluded=!!next && next.date<=bangkokDay.format(new Date(row.created));
+    return {...row,excluded,actual:!excluded && next?.source==='glo'?next:null};
+  });
+  return JSON.stringify({...state,records,journalError});
+}
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT || 5173);
 async function glo(path,body={}) {
@@ -51,6 +91,7 @@ async function refresh() {
       state.draws=[...merged.values()].sort((a,b)=>a.date.localeCompare(b.date));
       state.lastSuccess=new Date().toISOString(); state.error=null;
       await save();
+      await recordForecast(latest);
     } catch(error) { state.error=`เชื่อมต่อ GLO ไม่สำเร็จ — ใช้ข้อมูลที่บันทึกไว้ (${error.message})`; }
     finally { state.syncing=false; inFlight=null; }
   })();
@@ -63,14 +104,14 @@ const server=http.createServer(async(req,res)=>{
   try {
     const url=new URL(req.url,`http://${HOST}:${PORT}`);
     if(url.pathname==='/api/data' && req.method==='GET') {
-      res.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}); res.end(JSON.stringify(state)); return;
+      res.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}); res.end(publicData()); return;
     }
     if(url.pathname==='/api/refresh' && req.method==='POST') {
       if(req.headers.origin && req.headers.origin!==`http://${HOST}:${PORT}` && req.headers.origin!==`http://localhost:${PORT}`) {res.writeHead(403);res.end();return;}
       // Shared cooldown applies to both manual and periodic checks.
       if(!state.lastAttempt || Date.now()-Date.parse(state.lastAttempt)>=60000) await refresh();
       else if(inFlight) await inFlight;
-      res.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});res.end(JSON.stringify(state));return;
+      res.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});res.end(publicData());return;
     }
     if(url.pathname.startsWith('/api/')) {res.writeHead(404);res.end('Not found');return;}
     if(vite) {vite.middlewares(req,res);return;}
