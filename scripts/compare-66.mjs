@@ -27,3 +27,8 @@ console.table(report.lab69.results.map(({id,average,loss,stability,recent,hits})
 })));
 console.log(report.lab69.picks,report.lab69.stable);
 console.dir(report.lab70,{depth:4});
+const {base,newModel,spread,paired,actual,latest70,latest71}=report.lab71;
+console.log('Actual repeats',actual,'V7.0',latest70,'V7.1',latest71);
+console.table([...base,...newModel,spread].filter(Boolean).map(t=>({n:t.n,rank:t.rank,loss:t.loss,ten:t.ten,
+  histogram:t.hist.join('/'),fixed:t.fixed})));
+console.log('Lag 1 paired baseline',paired[1]);
