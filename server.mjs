@@ -2,16 +2,33 @@ import http from 'node:http';
 import { readFile, writeFile, rename } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve, extname, sep } from 'node:path';
-import { validDraw, windowDraws } from './src/engine.mjs';
+import { validDraw, windowDraws, validateModels, scores, rank } from './src/engine.mjs';
 import { forecast } from './src/forecast.mjs';
 import { analyzeTwo } from './src/two-v3.mjs';
 import { analyzeV4 } from './src/v4.mjs';
+import { analyzeV5 } from './src/v5.mjs';
+import { loadTrees } from './scripts/load-trees.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const seed = JSON.parse(await readFile(resolve(root,'data/history.json'),'utf8'));
 let state = { draws:seed.draws, lastSuccess:seed.fetchedAt, lastAttempt:null, error:null, syncing:false };
 try { const saved=JSON.parse(await readFile(resolve(root,'data/cache.json'),'utf8')); if(saved.draws?.every(validDraw)) state={...state,...saved,syncing:false}; } catch { /* Seed is the offline fallback. */ }
 let inFlight;
+let trees={}, treeStatus='loading', treeKey='';
+async function prepareTrees() {
+  const key=JSON.stringify(state.draws.map(d=>[d.date,d.first,d.last2]));
+  if(treeKey===key) return;
+  treeStatus='loading';
+  trees={};
+  try {
+    trees=await loadTrees(state.draws);
+    treeKey=key;
+    treeStatus='ready';
+  } catch(error) {
+    treeStatus='unavailable';
+    console.error('V5 tree models unavailable:',error.message);
+  }
+}
 const journalPath=resolve(root,'data/predictions.json');
 let journal=[], journalError=null;
 const bangkokDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'});
@@ -36,9 +53,14 @@ async function recordForecast(latest) {
     if(!report) return;
     const snapshot=({chosen,numbers,blend})=>({chosen,numbers,blend});
     const v4=analyzeV4(draws,latest);
-    const entry={after:latest.date,created:new Date().toISOString(),years:20,count:draws.length,
+    const result=analyzeV5(state.draws,latest,trees);
+    const v1=rank(scores(draws,validateModels(draws).chosen)).slice(0,10).map(row=>row.number);
+    const v5=result && {groups:{...result.groups,v1,v2:report.two.blend,v3:analyzeTwo(draws,latest).top.map(t=>t.number),
+      final:v4?.top.map(t=>t.number)??[]},short:result.short,wide:result.wide,
+      top2:result.top2,top10:result.top10,count:state.draws.length};
+    const entry={after:latest.date,created:new Date().toISOString(),years:20,count:draws.length,v5,
       two:snapshot(report.two),six:snapshot(report.six),
-      v3:analyzeTwo(draws,latest).top.map(item=>item.number),
+      v3:v5?.groups.v3??analyzeTwo(draws,latest).top.map(item=>item.number),
       v4:v4 && {year:v4.year,total:v4.total,numbers:v4.top.map(item=>item.number)}};
     const next=[entry,...journal];
     await writeFile(journalPath+'.tmp',JSON.stringify(next));
@@ -52,7 +74,7 @@ function publicData() {
     const excluded=!!next && next.date<=bangkokDay.format(new Date(row.created));
     return {...row,excluded,actual:!excluded && next?.source==='glo'?next:null};
   });
-  return JSON.stringify({...state,records,journalError});
+  return JSON.stringify({...state,records,journalError,trees,treeStatus});
 }
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT || 5173);
@@ -96,9 +118,10 @@ async function refresh() {
       state.draws=[...merged.values()].sort((a,b)=>a.date.localeCompare(b.date));
       state.lastSuccess=new Date().toISOString(); state.error=null;
       await save();
+      await prepareTrees();
       await recordForecast(latest);
     } catch(error) { state.error=`เชื่อมต่อ GLO ไม่สำเร็จ — ใช้ข้อมูลที่บันทึกไว้ (${error.message})`; }
-    finally { state.syncing=false; inFlight=null; }
+    finally { if(!treeKey && treeStatus==='loading') await prepareTrees(); state.syncing=false; inFlight=null; }
   })();
   return inFlight;
 }

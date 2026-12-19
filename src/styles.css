@@ -54,3 +54,19 @@ main{max-width:1390px;margin:auto;padding:0 34px}.intro{display:flex;justify-con
 .v4 .comparison .table-scroll{max-height:390px;margin-top:10px}
 .v4 .comparison thead th{position:sticky;top:0;background:var(--surface)}
 @media(max-width:540px){.v4-picks article{padding:10px;gap:6px;font-size:11px}.v4-chart{padding:10px}.v4-chart svg{height:115px}.v4-config .year-picker{flex-shrink:1}}
+
+.nav-wrap nav{gap:20px}
+.nav-wrap .nav-link{white-space:nowrap;font-size:14px}
+.nav-wrap .nav-link.active{border-bottom:3px solid var(--yellow)}
+.five .dual{display:grid;grid-template-columns:1fr 2fr;gap:16px;margin:20px 0}
+.five article{padding:18px;background:var(--bg);border:1px solid var(--line);min-width:0}
+.five .pick-line{margin-top:16px}
+.five .pick-line span{font-size:20px;color:var(--mint);background:var(--surface)}
+.five .dual article:first-child .pick-line span{font-size:28px;color:var(--yellow);border-color:var(--yellow)}
+.five .heatmap{max-width:780px;margin:20px auto}
+.five h4{margin-top:20px}
+.five article h4{margin:0}
+.five a,.five b{color:var(--mint);text-decoration:underline}
+.forecast .comparison .table-scroll{max-height:420px}
+@media(max-width:980px){.nav-wrap .personal{display:none}.nav-wrap{flex-wrap:wrap;gap:8px}.nav-wrap nav{gap:14px}}
+@media(max-width:760px){.nav-wrap{padding-block:12px}.nav-wrap nav{width:100%;justify-content:space-between;gap:4px;overflow-x:auto}.nav-wrap .nav-link{font-size:12px;padding:8px 2px;min-height:44px}.five .dual{grid-template-columns:1fr}.five article{padding:12px}}

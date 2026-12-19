@@ -1,4 +1,6 @@
 node_modules/
+.v5-python/
+data/trees-v5.json*
 dist/
 data/cache.json
 data/predictions.json*

@@ -1,5 +1,7 @@
 # Lucky Pixel interaction contract
 
+V5 uses hash navigation for home, statistics, lab, journal and legacy tools. Home and lab use all confirmed draws through the selected date. Keep separate Top 2 and Top 10 rankings, exclude missing tree rankings, and never backfill real predictions. Older sections describe the legacy behavior.
+
 V4 uses the archive through the context date capped at 20 years. Its horizon selector invalidates the result. Replay and chart controls only change the displayed data. The 30-draw year selection precedes the evaluation block. New journal records use 100 draws by default.
 
 V3 uses the worker's existing date-limited input, reserves the last quarter for forward evaluation and reports adjusted binomial tests only for complete rankings. The journal stores V3 picks only in new entries. V2 and legacy sections retain independent evaluation rules.

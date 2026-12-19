@@ -5,6 +5,8 @@ description: A personal Thai lottery statistics workbench in a retro pixel style
 
 # Design System
 
+V5 separates two independent pick lists, uses the existing heatmap for consensus and moves model comparisons, draw history and legacy tools to labeled navigation destinations.
+
 V4 leads with two yellow primary numbers, compact supporting ranks and a mint cumulative hit chart against a dashed yellow reference. Native selects control the simulation length, chart metric and replay source.
 
 V3 appears before V2. Reuse forecast tables, mint summary controls, yellow primary picks and the paired hit metrics. Keep the evidence verdict above experimental numbers.
