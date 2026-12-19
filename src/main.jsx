@@ -4,6 +4,7 @@ import { countsOf, windowDraws, MODEL_NAMES } from './engine.mjs';
 import { SIX_MODEL_NAMES, SIX_MODEL_DESCRIPTIONS } from './six-engine.mjs';
 import FolkFormulas from './FolkFormulas.jsx';
 import { Dashboard, Journal } from './Dashboard.jsx';
+import TwoV3 from './TwoV3.jsx';
 import './styles.css';
 
 const dateFormat=new Intl.DateTimeFormat('th-TH',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Bangkok'});
@@ -116,6 +117,8 @@ function Results({result}){
   const displayedSix=alternative?.topTen || result.sixTopTen;
   const displayedSixModel=alternative?.model || result.sixModel;
   return <div className="results">
+    <TwoV3 report={result.v3} context={result.context} manual={result.manual} dateLabel={dateLabel}/>
+    <h3 className="validation-heading">V2 · เลือกสูตรใหม่ทุกงวด</h3>
     <Dashboard report={result.forecast} dateLabel={dateLabel}/>
     <h3 className="validation-heading">สูตรเดิม · เลือกครั้งเดียวก่อนทดสอบ</h3>
     <div className="results-title"><h3><Icon type="spark"/>ผลการวิเคราะห์งวดถัดจาก {dateLabel(result.context.date)}</h3><span>{MODEL_NAMES[result.model]}</span></div>

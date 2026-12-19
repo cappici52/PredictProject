@@ -67,8 +67,10 @@ function verdict(list,actual,n) {
 export function Journal({data,dateLabel}) {
   const records=data?.records || [];
   const settled=records.filter(r=>r.actual);
+  const v3=settled.filter(r=>r.v3?.length);
   return <div className="forecast">
     <h2>บันทึกก่อนออกรางวัล</h2>
+    <p>{v3.length ? 'V3 · ถูก 2 ชุดหลัก '+v3.filter(r=>r.v3.slice(0,2).includes(r.actual.last2)).length+'/'+v3.length+' งวด · ถูก Top 10 '+v3.filter(r=>r.v3.includes(r.actual.last2)).length+'/'+v3.length+' งวด' : 'V3 · ยังไม่มีผลตรวจจริง เริ่มนับจากบันทึกใหม่ที่มีชุดเลข V3'}</p>
     <p>บันทึกอัตโนมัติครั้งเดียวต่องวดหลังเชื่อมต่อ GLO สำเร็จ ใช้ย้อนหลัง 20 ปีเสมอ ตรวจเมื่อได้รับผลงวดถัดไป บันทึกในวันออกรางวัลหรือหลังจากนั้นจะไม่นับสำหรับงวดนั้น</p>
     {data?.journalError && <p role="alert">{data.journalError}</p>}
     {!records.length && <p role="status">{data && !data.records?'รีสตาร์ตเซิร์ฟเวอร์เพื่อเปิดใช้บันทึกอัตโนมัติ':'ยังไม่มีบันทึก รอการเชื่อมต่อ GLO สำเร็จ'}</p>}
@@ -82,6 +84,7 @@ export function Journal({data,dateLabel}) {
     {records.map(r=><details className="comparison" key={r.after}>
       <summary>งวดถัดจาก {dateLabel(r.after)} · {r.excluded?'ไม่นับ':r.actual?'ตรวจแล้ว '+dateLabel(r.actual.date)+' · '+r.actual.last2+' / '+r.actual.first:'รอผล GLO'}</summary>
       <p>บันทึก {new Date(r.created).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'})} · {r.count} งวด</p>
+      {r.v3 && <><p>V3 · เลขท้าย 2 ตัว · {r.excluded?'ไม่นับ':verdict(r.v3,r.actual?.last2,2)}</p><Numbers values={r.v3}/></>}
       {['two','six'].map(key=>{
         const six=key==='six';
         const actual=six?r.actual?.first:r.actual?.last2;

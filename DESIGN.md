@@ -5,6 +5,8 @@ description: A personal Thai lottery statistics workbench in a retro pixel style
 
 # Design System
 
+V3 appears before V2. Reuse forecast tables, mint summary controls, yellow primary picks and the paired hit metrics. Keep the evidence verdict above experimental numbers.
+
 The forecast dashboard reuses the mint comparison tables, local horizontal scroll and native disclosures. Yellow outlines distinguish primary picks from the rest of each ranked list. The journal separates recorded forecasts from historical simulation.
 
 ## Overview

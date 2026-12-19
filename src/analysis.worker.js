@@ -1,9 +1,11 @@
 import { analyze } from './engine.mjs';
 import { forecast } from './forecast.mjs';
+import { analyzeTwo } from './two-v3.mjs';
 self.onmessage = ({data}) => {
   try {
     const result=analyze(data.draws,data.context);
     result.forecast=forecast(data.draws,data.context,data.years);
+    result.v3=analyzeTwo(data.draws,data.context);
     self.postMessage({result});
   }
   catch(error) { self.postMessage({error:error.message}); }

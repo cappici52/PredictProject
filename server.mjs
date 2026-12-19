@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve, extname, sep } from 'node:path';
 import { validDraw, windowDraws } from './src/engine.mjs';
 import { forecast } from './src/forecast.mjs';
+import { analyzeTwo } from './src/two-v3.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const seed = JSON.parse(await readFile(resolve(root,'data/history.json'),'utf8'));
@@ -34,7 +35,8 @@ async function recordForecast(latest) {
     if(!report) return;
     const snapshot=({chosen,numbers,blend})=>({chosen,numbers,blend});
     const entry={after:latest.date,created:new Date().toISOString(),years:20,count:draws.length,
-      two:snapshot(report.two),six:snapshot(report.six)};
+      two:snapshot(report.two),six:snapshot(report.six),
+      v3:analyzeTwo(draws,latest).top.map(item=>item.number)};
     const next=[entry,...journal];
     await writeFile(journalPath+'.tmp',JSON.stringify(next));
     await rename(journalPath+'.tmp',journalPath);

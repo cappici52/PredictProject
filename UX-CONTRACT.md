@@ -1,5 +1,7 @@
 # Lucky Pixel interaction contract
 
+V3 uses the worker's existing date-limited input, reserves the last quarter for forward evaluation and reports adjusted binomial tests only for complete rankings. The journal stores V3 picks only in new entries. V2 and legacy sections retain independent evaluation rules.
+
 The adaptive dashboard supplements the original frozen selections. The worker owns selected-window simulations. The server owns the separate 20-year forecast journal, created only after a successful GLO sync. Never score an entry created on or after its target date. Report withheld rankings separately from misses and keep the experimental blend visible.
 
 ## Business sources
