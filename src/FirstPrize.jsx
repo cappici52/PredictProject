@@ -8,12 +8,14 @@ import {Audit66,Live66} from './Audit66.jsx';
 import {Digits67,Live67} from './Digits67.jsx';
 import {Lab68,Live68} from './Lab68.jsx';
 import {Lab69,Live69} from './Lab69.jsx';
+import {Research70,Live70} from './Research70.jsx';
 import {locked} from './stability69.mjs';
 import {SIX_MODEL_DESCRIPTIONS} from './six-engine.mjs';
 
 const places=['แสน','หมื่น','พัน','ร้อย','สิบ','หน่วย'];
 const pct=n=>(100*n).toFixed(2)+'%';
 const notes={...SIX_MODEL_DESCRIPTIONS,
+  v70:'เฉลี่ยน้ำหนักรายหลักแบบเบย์จากห้าสูตรและฐานโอกาสเท่ากัน ปรับน้ำหนักหลังแต่ละงวดจากผลที่ยืนยันแล้ว',
   stable67:'เลือกสูตรรายหลักจากกลุ่มสูตรของ V6.7 รวม V6.7 เอง โดยพิจารณาทั้ง Log loss และความสม่ำเสมอในหลายช่วงเวลา',
   light69:'เฉลี่ยน้ำหนัก Dynamic Recency, Multi-Scale และ V6.7 เท่ากันทั้งสามสูตรในแต่ละหลัก',
   v69:'เลือกแยกแต่ละหลักระหว่าง V6.7 Enhanced และสูตรผสมสามสูตร โดยใช้เฉพาะผลงานก่อนงวดที่ทาย',
@@ -58,7 +60,7 @@ function Matrix({positions,counts}) {
   </>;
 }
 
-export function FirstPrize({result,dateLabel}) {
+export function FirstPrize({result,dateLabel,rejectedCache}) {
   const r=result.firstReport;
   const [choice,setChoice]=useState(r?.defaultId);
   const [spread,setSpread]=useState(false);
@@ -71,7 +73,7 @@ export function FirstPrize({result,dateLabel}) {
   const row=r.results.find(t=>t.id===choice);
   const base=r.results.find(t=>t.id==='uniform');
   return <section className="forecast prize">
-    <div className="results-title"><h3>รางวัลที่หนึ่ง · งวดถัดจาก {dateLabel(result.context.date)}</h3><span>V6.9</span></div>
+    <div className="results-title"><h3>รางวัลที่หนึ่ง · งวดถัดจาก {dateLabel(result.context.date)}</h3><span>V7.0</span></div>
     <div className="rank-controls" role="group" aria-label="รูปแบบการดูผล">
       <button className="alternative-button" aria-pressed={!research} onClick={()=>setResearch(false)}>ทั่วไป</button>
       <button className="alternative-button" aria-pressed={research} onClick={()=>setResearch(true)}>วิจัย · ดูอันดับครบล้านชุด</button>
@@ -106,6 +108,7 @@ export function FirstPrize({result,dateLabel}) {
     </>}
     {!top.length&&<p>ทุกเลขมีน้ำหนักเท่ากัน จึงยังไม่มีอันดับสำหรับงวดถัดไป</p>}
     {!varied&&<Recency report={r} id={choice}/>}
+    <Research70 report={r} dateLabel={dateLabel} rejectedCache={rejectedCache}/>
     {choice==='v67'&&<Digits67 report={r}/>}
     {choice==='v68'&&<Lab68 report={r} dateLabel={dateLabel}/>}
     {locked.includes(choice)&&<Lab69 report={r} id={choice}/>}
@@ -175,7 +178,7 @@ export function FirstJournal({records=[],dateLabel}) {
   const settled=rows.filter(r=>r.actual&&!r.excluded&&!r.firstExcluded);
   const hits=n=>settled.filter(r=>r.firstV6.groups[r.firstV6.model].slice(0,n).includes(r.actual.first)).length;
   const current=records.filter(r=>r.first64).map(r=>({...r,first63:r.first64,excluded63:r.excluded64}));
-  return <section className="forecast"><Live69 records={records} dateLabel={dateLabel}/><Live68 records={records} dateLabel={dateLabel}/><Live67 records={records} dateLabel={dateLabel}/><Live66 records={records} dateLabel={dateLabel}/><Live65 records={records} dateLabel={dateLabel}/><Live63 records={current} version="6.4" dateLabel={dateLabel}/><Live63 records={records} dateLabel={dateLabel}/><h3>บันทึกเดิม V6.2</h3>
+  return <section className="forecast"><Live70 records={records} dateLabel={dateLabel}/><Live69 records={records} dateLabel={dateLabel}/><Live68 records={records} dateLabel={dateLabel}/><Live67 records={records} dateLabel={dateLabel}/><Live66 records={records} dateLabel={dateLabel}/><Live65 records={records} dateLabel={dateLabel}/><Live63 records={current} version="6.4" dateLabel={dateLabel}/><Live63 records={records} dateLabel={dateLabel}/><h3>บันทึกเดิม V6.2</h3>
     {Object.keys(totals).length?<div className="table-scroll"><table><thead><tr><th>สูตร</th><th>ครบชุดหลัก</th><th>ครบใน 10 ชุด</th><th>ตรงตำแหน่ง</th></tr></thead><tbody>
       {Object.values(totals).sort((a,b)=>b.hits/b.n-a.hits/a.n||b.ten/b.n-a.ten/a.n).map(t=><tr key={t.id}><th>{firstNames[t.id]}</th><td>{t.hits}/{t.n}</td><td>{t.ten}/{t.n}</td><td>{pct(t.correct/(6*t.n))}</td></tr>)}
     </tbody></table></div>:<p>รอผล GLO งวดถัดไป นับเฉพาะรายการที่บันทึกก่อนวันออกรางวัล</p>}

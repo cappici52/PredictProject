@@ -6,3 +6,4 @@ dist/
 data/cache.json
 data/predictions.json*
 *.log
+data/cache-rejected-*.json

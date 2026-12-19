@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { readFile, writeFile, rename } from 'node:fs/promises';
+import { readFile, writeFile, rename, copyFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve, extname, sep } from 'node:path';
 import { validDraw, windowDraws, validateModels, scores, rank } from './src/engine.mjs';
@@ -10,11 +10,21 @@ import { analyzeV5 } from './src/v5.mjs';
 import { loadTrees } from './scripts/load-trees.mjs';
 import { Worker } from 'node:worker_threads';
 import { scoreFrozen } from './src/recency65.mjs';
+import { audit70 } from './src/research70.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const seed = JSON.parse(await readFile(resolve(root,'data/history.json'),'utf8'));
 let state = { draws:seed.draws, lastSuccess:seed.fetchedAt, lastAttempt:null, error:null, syncing:false };
-try { const saved=JSON.parse(await readFile(resolve(root,'data/cache.json'),'utf8')); if(saved.draws?.every(validDraw)) state={...state,...saved,syncing:false}; } catch { /* Seed is the offline fallback. */ }
+let rejectedCache;
+try {
+  const saved=JSON.parse(await readFile(resolve(root,'data/cache.json'),'utf8'));
+  const audit=audit70(saved.draws);
+  if(audit.total&&!audit.invalid.length&&!audit.duplicates.length)
+    state={...state,...saved,draws:saved.draws.sort((a,b)=>a.date.localeCompare(b.date)),syncing:false};
+  else rejectedCache=audit;
+} catch(error) {
+  if(error.code!=='ENOENT')rejectedCache={invalid:[],duplicates:[],unreadable:true};
+}
 let inFlight;
 let trees={}, treeStatus='loading', treeKey='';
 let firstTrees={},firstStatus='loading',firstKey='';
@@ -66,7 +76,7 @@ async function recordForecast(latest) {
     journalError=null;
     if(latest.date!==state.draws.at(-1)?.date) return;
     const prior=journal.find(row=>row.after===latest.date);
-    if(prior?.first69) return;
+    if(prior?.first70) return;
     const snapshots=await new Promise((resolve,reject)=>{
       const worker=new Worker(new URL('./scripts/backtest66.worker.mjs',import.meta.url),
         {workerData:{draws:state.draws,trees:firstTrees}});
@@ -79,9 +89,10 @@ async function recordForecast(latest) {
     const first66=prior?.first66??snapshots.first66;
     const first67=prior?.first67??snapshots.first67;
     const first68=prior?.first68??snapshots.first68;
-    const first69=snapshots.first69;
+    const first69=prior?.first69??snapshots.first69;
+    const first70=snapshots.first70;
     if(prior) {
-      if(first69) await saveJournal(journal.map(row=>row===prior?{...row,first64,first65,first66,first67,first68,first69}:row));
+      if(first70) await saveJournal(journal.map(row=>row===prior?{...row,first64,first65,first66,first67,first68,first69,first70}:row));
       return;
     }
     const draws=windowDraws(state.draws,20,new Date(latest.date+'T12:00:00+07:00'));
@@ -94,7 +105,7 @@ async function recordForecast(latest) {
     const v5=result && {groups:{...result.groups,v1,v2:report.two.blend,v3:analyzeTwo(draws,latest).top.map(t=>t.number),
       final:v4?.top.map(t=>t.number)??[]},short:result.short,wide:result.wide,
       top2:result.top2,top10:result.top10,count:state.draws.length};
-    const entry={after:latest.date,created:new Date().toISOString(),years:20,count:draws.length,v5,first64,first65,first66,first67,first68,first69,
+    const entry={after:latest.date,created:new Date().toISOString(),years:20,count:draws.length,v5,first64,first65,first66,first67,first68,first69,first70,
       two:snapshot(report.two),six:snapshot(report.six),
       v3:v5?.groups.v3??analyzeTwo(draws,latest).top.map(item=>item.number),
       v4:v4 && {year:v4.year,total:v4.total,numbers:v4.top.map(item=>item.number)}};
@@ -119,9 +130,10 @@ function publicData() {
     const evaluation67=row.first67?scoreFrozen(row.first67,next):null;
     const evaluation68=row.first68?scoreFrozen(row.first68,next):null;
     const evaluation69=row.first69?scoreFrozen(row.first69,next):null;
-    return {...row,evaluation65,evaluation66,evaluation67,evaluation68,evaluation69,excluded,firstExcluded,excluded62,excluded63,excluded64,actual:!excluded && next?.source==='glo'?next:null};
+    const evaluation70=row.first70?scoreFrozen(row.first70,next):null;
+    return {...row,evaluation65,evaluation66,evaluation67,evaluation68,evaluation69,evaluation70,excluded,firstExcluded,excluded62,excluded63,excluded64,actual:!excluded && next?.source==='glo'?next:null};
   });
-  return JSON.stringify({...state,records,journalError,trees,treeStatus,firstStatus});
+  return JSON.stringify({...state,rejectedCache,records,journalError,trees,treeStatus,firstStatus});
 }
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT || 5173);
@@ -134,13 +146,18 @@ async function glo(path,body={}) {
 }
 async function save() {
   const path=resolve(root,'data/cache.json');
+  if(rejectedCache&&!rejectedCache.backup){
+    const backup='cache-rejected-'+Date.now()+'.json';
+    await copyFile(path,resolve(root,'data',backup));
+    rejectedCache.backup=backup;
+  }
   await writeFile(path+'.tmp',JSON.stringify({...state,syncing:false}));
   await rename(path+'.tmp',path);
 }
 function normalize(row,full=false) {
   const number = key => full ? row.data?.[key]?.number?.[0]?.value : row.data?.[key]?.[0];
   const draw={date:row.date,first:number('first'),last2:number('last2'),source:'glo',sourceUrl:'https://www.glo.or.th'};
-  if(!validDraw(draw) || draw.date>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())) throw new Error('รูปแบบผลรางวัล GLO ไม่ครบหรือยังไม่ยืนยัน');
+  if(!validDraw(draw)||typeof draw.first!=='string'||typeof draw.last2!=='string'||draw.date>bangkokDay.format(new Date())) throw new Error('รูปแบบผลรางวัล GLO ไม่ครบหรือยังไม่ยืนยัน');
   return draw;
 }
 async function refresh() {
@@ -153,10 +170,16 @@ async function refresh() {
       const merged=new Map(state.draws.map(d=>[d.date,d]));
       // Backfill missed draws after extended downtime. Bounded and throttled.
       if(latest.date!==existingNewest) {
+        const received=new Set();
         for(let page=1;page<=50;page++) {
           const archive=await glo('/api/lottery/getLotteryResultByPage',{page});
           const rows=archive.lottery || [];
-          for(const row of rows) { const draw=normalize(row); merged.set(draw.date,draw); }
+          for(const row of rows) {
+            const draw=normalize(row);
+            if(received.has(draw.date))throw Error('GLO ส่งวันที่ซ้ำ '+draw.date);
+            received.add(draw.date);
+            merged.set(draw.date,draw);
+          }
           if(!rows.length || rows.some(d=>d.date<=existingNewest) || page*12>=archive.total) break;
           await new Promise(done=>setTimeout(done,350));
         }

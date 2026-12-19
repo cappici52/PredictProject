@@ -26,3 +26,4 @@ console.table(report.lab69.results.map(({id,average,loss,stability,recent,hits})
   id,average,loss,stability,recent:recent.map(t=>t?.average.toFixed(1)).join('/'),hits:hits.join('/')
 })));
 console.log(report.lab69.picks,report.lab69.stable);
+console.dir(report.lab70,{depth:4});
