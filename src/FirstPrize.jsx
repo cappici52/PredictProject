@@ -10,12 +10,17 @@ import {Lab68,Live68} from './Lab68.jsx';
 import {Lab69,Live69} from './Lab69.jsx';
 import {Research70,Live70} from './Research70.jsx';
 import {Bias71,Live71,Similarity71} from './Bias71.jsx';
+import {Lag72,Live72} from './Lag72.jsx';
+import {variants72} from './lag72.mjs';
 import {locked} from './stability69.mjs';
 import {SIX_MODEL_DESCRIPTIONS} from './six-engine.mjs';
 
 const places=['แสน','หมื่น','พัน','ร้อย','สิบ','หน่วย'];
 const pct=n=>(100*n).toFixed(2)+'%';
 const notes={...SIX_MODEL_DESCRIPTIONS,
+  v72:'สูตรหลักทดลอง ใช้การกระจายของ V7.0 ก่อนรับผลงวดล่าสุด จึงเว้นหนึ่งงวดทั้งข้อมูลและการปรับน้ำหนัก',
+  digit72:'เลือกเว้น 1, 2, 3, 5 หรือ 10 งวดแยกหกตำแหน่งจาก Log loss สะสมก่อนงวดที่ทาย',
+  mix72:'ผสม V7.0 จากห้าช่วงเว้นโดยลดน้ำหนักช่วงที่ให้คะแนนคล้ายกันรายหลัก',
   v71:'ตัดงวดล่าสุดออกจากการนับ แยกข้อมูลที่เหลือเป็นสามช่วงไม่ซ้อนกัน แล้วลดความต่างของน้ำหนักรายหลักด้วยฐานเท่ากัน ไม่มีการห้ามเลขซ้ำ',
   v70:'เฉลี่ยน้ำหนักรายหลักแบบเบย์จากห้าสูตรและฐานโอกาสเท่ากัน ปรับน้ำหนักหลังแต่ละงวดจากผลที่ยืนยันแล้ว',
   stable67:'เลือกสูตรรายหลักจากกลุ่มสูตรของ V6.7 รวม V6.7 เอง โดยพิจารณาทั้ง Log loss และความสม่ำเสมอในหลายช่วงเวลา',
@@ -69,14 +74,15 @@ export function FirstPrize({result,dateLabel,rejectedCache}) {
   const [research,setResearch]=useState(false);
   if(!r) return <p className="honesty-note">ต้องมีอย่างน้อย 61 งวด ลองเลือกวันที่ใหม่ขึ้น</p>;
   const {positions}=r.variants[choice];
-  const canSpread=['v62','v67','v71'].includes(choice);
+  const is72=variants72.includes(choice);
+  const canSpread=is72||['v62','v67','v71'].includes(choice);
   const varied=canSpread&&spread;
   const top=varied?r.variants[choice].spread:r.variants[choice].top;
-  const spreadHits=choice==='v71'?r.lab71.spread?.ten:choice==='v67'?r.digits67.variedHits:r.spreadHits;
+  const spreadHits=is72?r.history.filter(h=>h.metrics72?.[choice]?.spreadHit).length:choice==='v71'?r.lab71.spread?.ten:choice==='v67'?r.digits67.variedHits:r.spreadHits;
   const row=r.results.find(t=>t.id===choice);
   const base=r.results.find(t=>t.id==='uniform');
   return <section className="forecast prize">
-    <div className="results-title"><h3>รางวัลที่หนึ่ง · งวดถัดจาก {dateLabel(result.context.date)}</h3><span>V7.1</span></div>
+    <div className="results-title"><h3>รางวัลที่หนึ่ง · งวดถัดจาก {dateLabel(result.context.date)}</h3><span>V7.2</span></div>
     <div className="rank-controls" role="group" aria-label="รูปแบบการดูผล">
       <button className="alternative-button" aria-pressed={!research} onClick={()=>setResearch(false)}>ทั่วไป</button>
       <button className="alternative-button" aria-pressed={research} onClick={()=>setResearch(true)}>วิจัย · ดูอันดับครบล้านชุด</button>
@@ -100,7 +106,7 @@ export function FirstPrize({result,dateLabel,rejectedCache}) {
       <div className="prize-lead"><div><h4>ชุดหลักทดลอง</h4><strong>{top[0].number}</strong></div>
         <div>ถูกครบ 6 ตัว · ชุดหลัก<b>{row.exact} / {row.issued} งวด</b></div>
         <div>ถูกครบ 6 ตัว · {varied?'10 ชุดกระจาย':'Top 10'}<b>{varied?spreadHits:row.ten} / {row.issued} งวด</b></div></div>
-      {varied?<p>{choice==='v71'?'คงชุดแรก แล้วเลือกจาก Top 100 โดยให้ต่างจากชุดที่ใกล้ที่สุดมากที่สุด เสมอเลือกชุดที่เพิ่มเลขใหม่รายหลัก แล้วจึงใช้อันดับเดิม':choice==='v67'?'คงชุดแรก แล้วเลือกจาก Top 100 ทีละชุดโดยให้ครอบคลุมเลขใหม่ตามตำแหน่งมากที่สุด เสมอใช้ชุดอันดับดีกว่า':'แต่ละหลักใช้เลข 0–9 อย่างละหนึ่งครั้ง เริ่มจากชุดคะแนนสูงสุด'} · การกระจายไม่เพิ่มโอกาสถูกเมื่อทุกเลขเท่าเทียมกัน</p>:<p>เรียงตามคะแนนสูตร เสมอกันเรียงเลขน้อยก่อน · น้ำหนักไม่ใช่โอกาสถูกที่ยืนยันแล้ว</p>}
+      {varied?<p>{is72?'คงชุดแรก เลือกชุดที่ต่างกันจาก Top 100 โดยใช้คะแนนอย่างน้อย 95% ของอันดับสิบ':choice==='v71'?'คงชุดแรก แล้วเลือกจาก Top 100 โดยให้ต่างจากชุดที่ใกล้ที่สุดมากที่สุด เสมอเลือกชุดที่เพิ่มเลขใหม่รายหลัก แล้วจึงใช้อันดับเดิม':choice==='v67'?'คงชุดแรก แล้วเลือกจาก Top 100 ทีละชุดโดยให้ครอบคลุมเลขใหม่ตามตำแหน่งมากที่สุด เสมอใช้ชุดอันดับดีกว่า':'แต่ละหลักใช้เลข 0–9 อย่างละหนึ่งครั้ง เริ่มจากชุดคะแนนสูงสุด'} · การกระจายไม่เพิ่มโอกาสถูกเมื่อทุกเลขเท่าเทียมกัน</p>:<p>เรียงตามคะแนนสูตร เสมอกันเรียงเลขน้อยก่อน · น้ำหนักไม่ใช่โอกาสถูกที่ยืนยันแล้ว</p>}
       <div className="pick-line">{top.map((t,i)=><span key={t.number} className={i===0?'primary-pick':''}>{t.number}</span>)}</div>
       <Similarity71 top={top} previous={result.context.first} positions={positions}/>
       <Agreement report={r} top={top}/>
@@ -112,6 +118,7 @@ export function FirstPrize({result,dateLabel,rejectedCache}) {
     </>}
     {!top.length&&<p>ทุกเลขมีน้ำหนักเท่ากัน จึงยังไม่มีอันดับสำหรับงวดถัดไป</p>}
     {!varied&&<Recency report={r} id={choice}/>}
+    <Lag72 report={r} dateLabel={dateLabel} choice={choice} choose={id=>{setChoice(id);setSpread(false);}}/>
     <Bias71 report={r} previous={result.context.first} choose={(id,mode)=>{setChoice(id);setSpread(mode);}}/>
     <Research70 report={r} dateLabel={dateLabel} rejectedCache={rejectedCache}/>
     {choice==='v67'&&<Digits67 report={r}/>}
@@ -183,7 +190,7 @@ export function FirstJournal({records=[],dateLabel}) {
   const settled=rows.filter(r=>r.actual&&!r.excluded&&!r.firstExcluded);
   const hits=n=>settled.filter(r=>r.firstV6.groups[r.firstV6.model].slice(0,n).includes(r.actual.first)).length;
   const current=records.filter(r=>r.first64).map(r=>({...r,first63:r.first64,excluded63:r.excluded64}));
-  return <section className="forecast"><Live71 records={records} dateLabel={dateLabel}/><Live70 records={records} dateLabel={dateLabel}/><Live69 records={records} dateLabel={dateLabel}/><Live68 records={records} dateLabel={dateLabel}/><Live67 records={records} dateLabel={dateLabel}/><Live66 records={records} dateLabel={dateLabel}/><Live65 records={records} dateLabel={dateLabel}/><Live63 records={current} version="6.4" dateLabel={dateLabel}/><Live63 records={records} dateLabel={dateLabel}/><h3>บันทึกเดิม V6.2</h3>
+  return <section className="forecast"><Live72 records={records} dateLabel={dateLabel}/><Live71 records={records} dateLabel={dateLabel}/><Live70 records={records} dateLabel={dateLabel}/><Live69 records={records} dateLabel={dateLabel}/><Live68 records={records} dateLabel={dateLabel}/><Live67 records={records} dateLabel={dateLabel}/><Live66 records={records} dateLabel={dateLabel}/><Live65 records={records} dateLabel={dateLabel}/><Live63 records={current} version="6.4" dateLabel={dateLabel}/><Live63 records={records} dateLabel={dateLabel}/><h3>บันทึกเดิม V6.2</h3>
     {Object.keys(totals).length?<div className="table-scroll"><table><thead><tr><th>สูตร</th><th>ครบชุดหลัก</th><th>ครบใน 10 ชุด</th><th>ตรงตำแหน่ง</th></tr></thead><tbody>
       {Object.values(totals).sort((a,b)=>b.hits/b.n-a.hits/a.n||b.ten/b.n-a.ten/a.n).map(t=><tr key={t.id}><th>{firstNames[t.id]}</th><td>{t.hits}/{t.n}</td><td>{t.ten}/{t.n}</td><td>{pct(t.correct/(6*t.n))}</td></tr>)}
     </tbody></table></div>:<p>รอผล GLO งวดถัดไป นับเฉพาะรายการที่บันทึกก่อนวันออกรางวัล</p>}

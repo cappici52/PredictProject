@@ -32,3 +32,9 @@ console.log('Actual repeats',actual,'V7.0',latest70,'V7.1',latest71);
 console.table([...base,...newModel,spread].filter(Boolean).map(t=>({n:t.n,rank:t.rank,loss:t.loss,ten:t.ten,
   histogram:t.hist.join('/'),fixed:t.fixed})));
 console.log('Lag 1 paired baseline',paired[1]);
+if(report.lab72){
+  const {from,to,n,actual,picks,results}=report.lab72;
+  console.log('V7.2 common dates',from,to,n,actual,picks);
+  console.table(results.map(({digits,...row})=>({...row,hits:digits.map(d=>d.hits).join('/'),
+    passed:digits.filter(d=>d.adjusted<.05).length})));
+}

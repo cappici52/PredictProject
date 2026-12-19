@@ -76,7 +76,7 @@ async function recordForecast(latest) {
     journalError=null;
     if(latest.date!==state.draws.at(-1)?.date) return;
     const prior=journal.find(row=>row.after===latest.date);
-    if(prior?.first71) return;
+    if(prior?.first72 || (prior?.first71&&state.draws.length<71)) return;
     const snapshots=await new Promise((resolve,reject)=>{
       const worker=new Worker(new URL('./scripts/backtest66.worker.mjs',import.meta.url),
         {workerData:{draws:state.draws,trees:firstTrees}});
@@ -91,9 +91,10 @@ async function recordForecast(latest) {
     const first68=prior?.first68??snapshots.first68;
     const first69=prior?.first69??snapshots.first69;
     const first70=prior?.first70??snapshots.first70;
-    const first71=snapshots.first71;
+    const first71=prior?.first71??snapshots.first71;
+    const first72=snapshots.first72;
     if(prior) {
-      if(first71) await saveJournal(journal.map(row=>row===prior?{...row,first64,first65,first66,first67,first68,first69,first70,first71}:row));
+      if(first71) await saveJournal(journal.map(row=>row===prior?{...row,first64,first65,first66,first67,first68,first69,first70,first71,first72}:row));
       return;
     }
     const draws=windowDraws(state.draws,20,new Date(latest.date+'T12:00:00+07:00'));
@@ -106,7 +107,7 @@ async function recordForecast(latest) {
     const v5=result && {groups:{...result.groups,v1,v2:report.two.blend,v3:analyzeTwo(draws,latest).top.map(t=>t.number),
       final:v4?.top.map(t=>t.number)??[]},short:result.short,wide:result.wide,
       top2:result.top2,top10:result.top10,count:state.draws.length};
-    const entry={after:latest.date,created:new Date().toISOString(),years:20,count:draws.length,v5,first64,first65,first66,first67,first68,first69,first70,first71,
+    const entry={after:latest.date,created:new Date().toISOString(),years:20,count:draws.length,v5,first64,first65,first66,first67,first68,first69,first70,first71,first72,
       two:snapshot(report.two),six:snapshot(report.six),
       v3:v5?.groups.v3??analyzeTwo(draws,latest).top.map(item=>item.number),
       v4:v4 && {year:v4.year,total:v4.total,numbers:v4.top.map(item=>item.number)}};
@@ -133,7 +134,8 @@ function publicData() {
     const evaluation69=row.first69?scoreFrozen(row.first69,next):null;
     const evaluation70=row.first70?scoreFrozen(row.first70,next):null;
     const evaluation71=row.first71?scoreFrozen(row.first71,next):null;
-    return {...row,evaluation65,evaluation66,evaluation67,evaluation68,evaluation69,evaluation70,evaluation71,excluded,firstExcluded,excluded62,excluded63,excluded64,actual:!excluded && next?.source==='glo'?next:null};
+    const evaluation72=row.first72?scoreFrozen(row.first72,next):null;
+    return {...row,evaluation65,evaluation66,evaluation67,evaluation68,evaluation69,evaluation70,evaluation71,evaluation72,excluded,firstExcluded,excluded62,excluded63,excluded64,actual:!excluded && next?.source==='glo'?next:null};
   });
   return JSON.stringify({...state,rejectedCache,records,journalError,trees,treeStatus,firstStatus});
 }

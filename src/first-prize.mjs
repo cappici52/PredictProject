@@ -9,6 +9,7 @@ import {create68,describe68,lists68} from './ensemble68.mjs';
 import {create69,locked} from './stability69.mjs';
 import {audit70,bayes70,regime70,entrants,championship70} from './research70.mjs';
 import {audit71,independent71,lags,spread71} from './bias71.mjs';
+import {create72,measure72,fair72,variants72,spread72} from './lag72.mjs';
 
 export const firstNames={...SIX_MODEL_NAMES,pairs:'ความถี่คู่ติดกัน',forest:'Random Forest',xgb:'XGBoost',combined:'V6.1 · สูตรผสมรายหลัก'};
 Object.assign(firstNames,{v62:'V6.2 · เลือกสูตรรายหลัก',auto:'ช่วงปีอัตโนมัติรายหลัก',cross:'ความสัมพันธ์ข้ามหลัก',years:'ความถี่ 1–20 ปี',spread:'V6.2 · กระจายเลข'});
@@ -21,6 +22,7 @@ firstNames.v68='V6.8 · ผสมปรับน้ำหนัก 5 สูต�
 Object.assign(firstNames,{stable67:'V6.7 Enhanced · เน้นความสม่ำเสมอ',light69:'V6.9 · ผสมสามสูตร',v69:'V6.9 · เลือกรายหลัก'});
 firstNames.v70='V7.0 · เฉลี่ยแบบเบย์';
 firstNames.v71='V7.1 · เว้นงวดล่าสุดและแบ่งช่วงไม่ซ้ำ';
+Object.assign(firstNames,{v72:'V7.2 · เบย์เว้นหนึ่งงวด',digit72:'V7.2 · เว้นแยกรายหลัก',mix72:'V7.2 · ผสมห้าช่วง'});
 const normalize=row=>{
   const total=row.reduce((a,b)=>a+b,0);
   return row.map(v=>v/total);
@@ -74,6 +76,7 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={},track=false) {
   const lab=create68();
   const season69=create69();
   const bayes=bayes70();
+  const lag=create72();
   for(let i=30;i<draws.length;i++) {
     const train=draws.slice(0,i);
     const tables=models(train,draws[i-1],trees);
@@ -94,6 +97,8 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={},track=false) {
     const prediction=bayes.predict(tables);
     tables.v70=prediction.rows;
     tables.v71=independent71(train).groups;
+    const prediction72=lag.predict();
+    if(prediction72)Object.assign(tables,prediction72.tables);
     const sets=lists68(pred.rows,ranked(pred.rows,100));
     const record={date:draws[i].date,actual,recency,primary:{},pools:{},ranks:{},picks:picks.map(t=>t.id)};
     record.choices67=choices;
@@ -145,6 +150,8 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={},track=false) {
     if(track&&record.primary.dynamic===actual) {
       record.hit={previous:train.at(-1).first,weights:tables.dynamic};
     }
+    measure72(record,tables,prediction72,train.at(-1).first,ranked);
+    lag.observe(tables.v70,prediction72,actual);
     season.observe(tables,actual,record.ranks);
     contest.observe(pool,actual);
     lab.observe(pred,tables,actual,record,sets);
@@ -172,6 +179,9 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={},track=false) {
   tables.v70=prediction.rows;
   const current71=independent71(draws);
   tables.v71=current71.groups;
+  const prediction72=lag.predict();
+  const lab72=fair72(history,prediction72);
+  if(lab72)Object.assign(tables,prediction72.tables);
   const lab71=audit71(draws,history,ranked);
   lab71.bands=current71.bands;
   lab71.latest70[0]=ranked(tables.v70)[0]?.number;
@@ -190,13 +200,17 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={},track=false) {
   variants.v70.hundred=ranked(tables.v70,100);
   variants.v71.hundred=ranked(tables.v71,100);
   variants.v71.spread=spread71(variants.v71.hundred);
+  if(lab72)for(const id of variants72){
+    const hundred=ranked(tables[id],100);
+    Object.assign(variants[id],{hundred,spread:spread72(hundred)});
+  }
   for(const id of locked)variants[id].hundred=ranked(tables[id],100);
   const lab68={...lab.report(),weights:pred.weights,lists:lists68(tables.v68,variants.v68.hundred),patterns:describe68(draws)};
   const counts=Array.from({length:6},(_,p)=>digits.map(k=>draws.filter(d=>Number(d.first[p])===k).length));
   const summaries=Object.fromEntries(compareIds.map(id=>[id,summarize(history,id)]));
   const patterns=draws.map(d=>pattern(d.first));
   return {variants,results,total,counts,weights,summaries,patterns,tracker,shares:current.shares,from:draws[60].date,to:draws.at(-1).date,
-    history,picks,recency,digits67,lab68,lab69,lab70,lab71,sensitivity:season.sensitivity(),audit:track?audit66(draws,history,results):null,
+    history,picks,recency,digits67,lab68,lab69,lab70,lab71,lab72,sensitivity:season.sensitivity(),audit:track?audit66(draws,history,results):null,
     spreadHits:history.filter(r=>r.spread?.includes(r.actual)).length,
     ablation:Object.values(ablation).map(a=>({...a,loss:a.loss/a.n})),defaultId:'v65'};
 }
