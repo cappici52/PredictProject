@@ -1,5 +1,7 @@
 # Lucky Pixel interaction contract
 
+V6.3 updates per-position mixture weights only after scoring each draw. The pool limit changes display only. Historical exploration uses the stored replay for that date and model. Compare live pools from first63 snapshots only; leave earlier version timestamps intact.
+
 V6.2 freezes choices before each observation and tracks both ranking modes. A new first62 timestamp controls scoring independently of the original firstV6 snapshot. Keep both histories.
 
 Home now analyzes first prize through the selected date. The two route retains V5. First-prize model selection changes only displayed results. First-prize journal entries have their own creation time and never reuse a previous timestamp to qualify for evaluation.

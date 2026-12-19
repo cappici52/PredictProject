@@ -9,6 +9,7 @@ import { analyzeV4 } from './src/v4.mjs';
 import { analyzeV5 } from './src/v5.mjs';
 import { loadTrees } from './scripts/load-trees.mjs';
 import { analyzeFirst } from './src/first-prize.mjs';
+import { journalSnapshot } from './src/prize63.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const seed = JSON.parse(await readFile(resolve(root,'data/history.json'),'utf8'));
@@ -65,13 +66,11 @@ async function recordForecast(latest) {
     journalError=null;
     if(latest.date!==state.draws.at(-1)?.date) return;
     const prior=journal.find(row=>row.after===latest.date);
-    if(prior?.first62) return;
+    if(prior?.first63) return;
     const analysis=analyzeFirst(state.draws,latest,firstTrees);
-    const first62=analysis && {created:new Date().toISOString(),model:analysis.defaultId,
-      picks:analysis.picks,groups:{...Object.fromEntries(Object.entries(analysis.variants).map(([id,v])=>[id,v.top.map(t=>t.number)])),
-      spread:analysis.variants.v62.spread.map(t=>t.number)}};
+    const first63=analysis && journalSnapshot(analysis);
     if(prior) {
-      if(first62) await saveJournal(journal.map(row=>row===prior?{...row,first62}:row));
+      if(first63) await saveJournal(journal.map(row=>row===prior?{...row,first63}:row));
       return;
     }
     const draws=windowDraws(state.draws,20,new Date(latest.date+'T12:00:00+07:00'));
@@ -84,7 +83,7 @@ async function recordForecast(latest) {
     const v5=result && {groups:{...result.groups,v1,v2:report.two.blend,v3:analyzeTwo(draws,latest).top.map(t=>t.number),
       final:v4?.top.map(t=>t.number)??[]},short:result.short,wide:result.wide,
       top2:result.top2,top10:result.top10,count:state.draws.length};
-    const entry={after:latest.date,created:new Date().toISOString(),years:20,count:draws.length,v5,first62,
+    const entry={after:latest.date,created:new Date().toISOString(),years:20,count:draws.length,v5,first63,
       two:snapshot(report.two),six:snapshot(report.six),
       v3:v5?.groups.v3??analyzeTwo(draws,latest).top.map(item=>item.number),
       v4:v4 && {year:v4.year,total:v4.total,numbers:v4.top.map(item=>item.number)}};
@@ -102,7 +101,8 @@ function publicData() {
     const excluded=!!next && next.date<=bangkokDay.format(new Date(row.created));
     const firstExcluded=!!(next && row.firstV6 && next.date<=bangkokDay.format(new Date(row.firstV6.created)));
     const excluded62=!!(next && row.first62 && next.date<=bangkokDay.format(new Date(row.first62.created)));
-    return {...row,excluded,firstExcluded,excluded62,actual:!excluded && next?.source==='glo'?next:null};
+    const excluded63=!!(next && row.first63 && next.date<=bangkokDay.format(new Date(row.first63.created)));
+    return {...row,excluded,firstExcluded,excluded62,excluded63,actual:!excluded && next?.source==='glo'?next:null};
   });
   return JSON.stringify({...state,records,journalError,trees,treeStatus,firstStatus});
 }

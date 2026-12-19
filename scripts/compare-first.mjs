@@ -9,6 +9,9 @@ if(!draws.every((d,i)=>validDraw(d)&&(!i||d.date>draws[i-1].date))) throw Error(
 const trees=await loadTrees(draws,true);
 const report=analyzeFirst(draws,draws.at(-1),trees);
 console.log(report.from,report.to,report.total);
+console.table(Object.entries(report.summaries).map(([id,r])=>({id,n:r.issued,
+  top3:r.byDigit.reduce((a,b)=>a+b,0),positions:r.byDigit.join('/'),
+  blocks:r.blocks.map(b=>b.correct).join('/'),...r.coverage})));
 console.log('Diverse exact Top 10',report.spreadHits);
 console.table(report.ablation);
 for(const r of report.history) for(const [id,predicted] of Object.entries(r.primary)) {

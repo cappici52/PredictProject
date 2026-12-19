@@ -1,8 +1,10 @@
 import { SIX_MODEL_NAMES, sixDistributions } from './six-engine.mjs';
 import {createSelector,diverse} from './selector-six.mjs';
+import {adaptiveMix,compareIds,measurePool,summarize,pattern} from './prize63.mjs';
 
 export const firstNames={...SIX_MODEL_NAMES,pairs:'ความถี่คู่ติดกัน',forest:'Random Forest',xgb:'XGBoost',combined:'V6.1 · สูตรผสมรายหลัก'};
 Object.assign(firstNames,{v62:'V6.2 · เลือกสูตรรายหลัก',auto:'ช่วงปีอัตโนมัติรายหลัก',cross:'ความสัมพันธ์ข้ามหลัก',years:'ความถี่ 1–20 ปี',spread:'V6.2 · กระจายเลข'});
+Object.assign(firstNames,{noCross:'V6.2 · ไม่ใช้สูตรข้ามหลัก',v63:'V6.3 · ผสมปรับน้ำหนักรายหลัก'});
 const normalize=row=>{
   const total=row.reduce((a,b)=>a+b,0);
   return row.map(v=>v/total);
@@ -54,14 +56,16 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={}) {
   if(draws.length<61) return null;
   const stats={}, total=draws.length-60,history=[],ablation={};
   const select=createSelector();
+  const mix=adaptiveMix();
   for(let i=30;i<draws.length;i++) {
     const train=draws.slice(0,i);
     const tables=models(train,draws[i-1],trees);
     const actual=draws[i].first;
     const {auto,cross,v62,without,picks}=select(train,draws[i-1],tables,actual);
     if(i<60) continue;
-    Object.assign(tables,{auto,cross,v62});
-    const record={date:draws[i].date,actual,primary:{},picks:picks.map(t=>t.id)};
+    Object.assign(tables,{auto,cross,v62,noCross:without.cross});
+    tables.v63=mix(tables,actual).rows;
+    const record={date:draws[i].date,actual,primary:{},pools:{},picks:picks.map(t=>t.id)};
     history.push(record);
     for(const id of new Set([...Object.keys(ablation),...Object.keys(without)])) {
       const rows=without[id]??v62;
@@ -83,6 +87,7 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={}) {
       row.issued++;
       const number=top[0].number;
       record.primary[id]=number;
+      if(compareIds.includes(id)) record.pools[id]=measurePool(groups,actual);
       if(id==='v62') {
         record.top=top.map(t=>t.number);
         record.spread=diverse(groups).map(t=>t.number);
@@ -96,12 +101,16 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={}) {
   }
   const results=Object.values(stats).map(r=>({...r,loss:r.loss/r.total,correct:r.hits.reduce((a,b)=>a+b,0)})).sort((a,b)=>a.loss-b.loss);
   const tables=models(draws,context,trees);
-  const {auto,cross,v62,picks}=select(draws,context,tables);
-  Object.assign(tables,{auto,cross,v62});
+  const {auto,cross,v62,picks,without}=select(draws,context,tables);
+  Object.assign(tables,{auto,cross,v62,noCross:without.cross});
+  const {rows,weights}=mix(tables);
+  tables.v63=rows;
   const variants=Object.fromEntries(Object.entries(tables).map(([id,g])=>[id,describe(g)]));
   variants.v62.spread=diverse(v62);
   const counts=Array.from({length:6},(_,p)=>digits.map(k=>draws.filter(d=>Number(d.first[p])===k).length));
-  return {variants,results,total,counts,from:draws[60].date,to:draws.at(-1).date,
+  const summaries=Object.fromEntries(compareIds.map(id=>[id,summarize(history,id)]));
+  const patterns=draws.map(d=>pattern(d.first));
+  return {variants,results,total,counts,weights,summaries,patterns,from:draws[60].date,to:draws.at(-1).date,
     history,picks,spreadHits:history.filter(r=>r.spread?.includes(r.actual)).length,
-    ablation:Object.values(ablation).map(a=>({...a,loss:a.loss/a.n})),defaultId:'v62'};
+    ablation:Object.values(ablation).map(a=>({...a,loss:a.loss/a.n})),defaultId:'v63'};
 }

@@ -5,6 +5,8 @@ description: A personal Thai lottery statistics workbench in a retro pixel style
 
 # Design System
 
+V6.3 shows three ranked digits per position in six columns (three on small screens). A bounded ranked list and native limit selector keep the 729-entry comparison separate from the unrestricted ranking. Use text labels alongside color for mismatched digits.
+
 V6.2 extends the prize view with position choices, score/diversity modes, a near-match filter and model exclusions. Keep the comparison and live tournament visually distinct.
 
 V6.1 opens on the first-prize analysis. Use the six-column digit matrix with explicit weights and a selected-cell readout, and separate exact matches from positional accuracy. Keep two-digit tools accessible via navigation.

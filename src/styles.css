@@ -78,6 +78,17 @@ main{max-width:1390px;margin:auto;padding:0 34px}.intro{display:flex;justify-con
 .prize-lead strong{color:var(--yellow);font:700 clamp(32px,4vw,52px) var(--mono);letter-spacing:.06em}
 .prize-lead b{display:block;color:var(--mint);font:700 20px var(--mono);margin-top:10px}
 .prize-lead h4{margin:0 0 8px}
+.digit-six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:16px 0}
+.digit-six>div{display:grid;gap:8px;background:var(--bg);border:1px solid var(--line);padding:12px;text-align:center}
+.digit-six span,.pool-list b{font:700 20px var(--mono);color:var(--mint)}
+.digit-six span:first-of-type{color:var(--yellow)}
+.digit-six small,.pool-list small{font:12px var(--mono);color:var(--muted)}
+.digit-six span small{display:block;margin-top:3px}
+.pool-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:5px;max-height:330px;overflow:auto}
+.pool-list>div{display:flex;align-items:center;justify-content:space-between;background:var(--bg);padding:10px}
+.pool-list b{font-size:16px}
+.pool .year-picker{margin-top:18px}
+@media(max-width:700px){.digit-six{grid-template-columns:repeat(3,minmax(0,1fr))}.digit-six>div{padding:8px 3px}.digit-six small{font-size:10px}}
 .position-map{display:grid;grid-template-columns:24px repeat(6,minmax(0,1fr));max-width:840px;gap:5px;text-align:center;align-items:center}
 .position-map b{color:var(--muted);font-size:13px}
 .position-map button{font:700 14px var(--mono);min-height:39px;padding:0;border:0;color:#14261e;background:#c8e7b5}

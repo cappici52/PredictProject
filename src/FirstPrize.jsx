@@ -1,11 +1,14 @@
 import React,{useState} from 'react';
 import {firstNames} from './first-prize.mjs';
 import {candidateName} from './selector-six.mjs';
+import {Pool,Explorer,Live63} from './Prize63.jsx';
 import {SIX_MODEL_DESCRIPTIONS} from './six-engine.mjs';
 
 const places=['แสน','หมื่น','พัน','ร้อย','สิบ','หน่วย'];
 const pct=n=>(100*n).toFixed(2)+'%';
 const notes={...SIX_MODEL_DESCRIPTIONS,
+  v63:'ถ่วงน้ำหนักแยกรายหลักจาก V6.2 แบบไม่ใช้สูตรข้ามหลัก ช่วงปีอัตโนมัติ สูตรผสมเดิม งวดใหม่ 24 งวด และโมเดลต้นไม้ที่พร้อมใช้',
+  noCross:'เลือกสูตรแยกแต่ละหลักตามกติกา V6.2 โดยตัดตัวเลือกความสัมพันธ์ข้ามหลักออก',
   v62:'แต่ละหลักเลือกสูตรที่มี Log loss เฉลี่ยต่ำสุดจากผลก่อนหน้าอย่างน้อย 30 งวด รวมสูตรความถี่ย้อนหลัง 1–20 ปี',
   auto:'เลือกจำนวนปีย้อนหลัง 1–20 ปีแยกแต่ละหลัก โดยใช้ความถี่ปรับเรียบ 10 ถ้าข้อมูลไม่ครบใช้เท่าที่มี',
   cross:'ดูว่าตัวเลขในอีก 5 หลักของงวดก่อนตรงกับอดีตบ่อยแค่ไหน แล้วถ่วงน้ำหนักเลขที่ตามมาในหลักเป้าหมาย บวก 20 ต่อเลข',
@@ -45,7 +48,7 @@ export function FirstPrize({result,dateLabel}) {
   const row=r.results.find(t=>t.id===choice);
   const base=r.results.find(t=>t.id==='uniform');
   return <section className="forecast prize">
-    <div className="results-title"><h3>รางวัลที่หนึ่ง · งวดถัดจาก {dateLabel(result.context.date)}</h3><span>V6.2</span></div>
+    <div className="results-title"><h3>รางวัลที่หนึ่ง · งวดถัดจาก {dateLabel(result.context.date)}</h3><span>V6.3</span></div>
     <p className="six-verdict">{r.results[0].id==='uniform'?'ฐานโอกาสเท่ากันได้ Log loss ต่ำสุด ยังไม่พบสูตรที่ให้คะแนนดีกว่าฐานในช่วงนี้':'สูตรที่ได้ Log loss ต่ำสุดในช่วงนี้คือ '+firstNames[r.results[0].id]+' · ยังต้องตรวจผลกับงวดใหม่'}</p>
     {result.manual&&<p>ผลที่กรอกต่างจากคลัง งวดถัดไปจึงใช้ได้เฉพาะสูตรสถิติ ส่วนผลย้อนหลังใช้ข้อมูลที่ยืนยันแล้ว</p>}
     <label className="year-picker">สูตรทดลอง
@@ -71,6 +74,8 @@ export function FirstPrize({result,dateLabel}) {
           <p>{[...number].map((digit,j)=>places[j]+' '+digit+' ออก '+r.counts[j][digit]+' ครั้ง ('+pct(positions[j][+digit])+')').join(' · ')}</p></div>)}
       </details>
     </>}
+    <Pool key={'pool'+choice} report={r} id={choice} dateLabel={dateLabel}/>
+    <Explorer report={r} choice={choice} dateLabel={dateLabel}/>
     <Matrix key={choice} positions={positions} counts={r.counts}/>
     <Review report={r} choice={choice} dateLabel={dateLabel}/>
     <h4>เปรียบเทียบ {r.results.length} วิธี · {r.total} งวด</h4>
@@ -128,7 +133,7 @@ export function FirstJournal({records=[],dateLabel}) {
   const rows=records.filter(r=>r.firstV6);
   const settled=rows.filter(r=>r.actual&&!r.excluded&&!r.firstExcluded);
   const hits=n=>settled.filter(r=>r.firstV6.groups[r.firstV6.model].slice(0,n).includes(r.actual.first)).length;
-  return <section className="forecast"><h2>รางวัลที่หนึ่ง · แข่งขันจากผลจริง V6.2</h2>
+  return <section className="forecast"><Live63 records={records} dateLabel={dateLabel}/><h3>บันทึกเดิม V6.2</h3>
     {Object.keys(totals).length?<div className="table-scroll"><table><thead><tr><th>สูตร</th><th>ครบชุดหลัก</th><th>ครบใน 10 ชุด</th><th>ตรงตำแหน่ง</th></tr></thead><tbody>
       {Object.values(totals).sort((a,b)=>b.hits/b.n-a.hits/a.n||b.ten/b.n-a.ten/a.n).map(t=><tr key={t.id}><th>{firstNames[t.id]}</th><td>{t.hits}/{t.n}</td><td>{t.ten}/{t.n}</td><td>{pct(t.correct/(6*t.n))}</td></tr>)}
     </tbody></table></div>:<p>รอผล GLO งวดถัดไป นับเฉพาะรายการที่บันทึกก่อนวันออกรางวัล</p>}
