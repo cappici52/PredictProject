@@ -6,6 +6,7 @@ import {createV65} from './recency65.mjs';
 import {audit66} from './audit66.mjs';
 import {createContest,transitions,variedTen} from './digits67.mjs';
 import {create68,describe68,lists68} from './ensemble68.mjs';
+import {create69,locked} from './stability69.mjs';
 
 export const firstNames={...SIX_MODEL_NAMES,pairs:'ความถี่คู่ติดกัน',forest:'Random Forest',xgb:'XGBoost',combined:'V6.1 · สูตรผสมรายหลัก'};
 Object.assign(firstNames,{v62:'V6.2 · เลือกสูตรรายหลัก',auto:'ช่วงปีอัตโนมัติรายหลัก',cross:'ความสัมพันธ์ข้ามหลัก',years:'ความถี่ 1–20 ปี',spread:'V6.2 · กระจายเลข'});
@@ -15,6 +16,7 @@ Object.assign(firstNames,{dynamic:'ครึ่งชีวิตอัตโน
 firstNames.multiScale='V6.6 · ผสม 3 ระยะ';
 firstNames.v67='V6.7 · แชมป์รายหลัก';
 firstNames.v68='V6.8 · ผสมปรับน้ำหนัก 5 สูตร';
+Object.assign(firstNames,{stable67:'V6.7 Enhanced · เน้นความสม่ำเสมอ',light69:'V6.9 · ผสมสามสูตร',v69:'V6.9 · เลือกรายหลัก'});
 const normalize=row=>{
   const total=row.reduce((a,b)=>a+b,0);
   return row.map(v=>v/total);
@@ -66,6 +68,7 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={},track=false) {
   const season=createV65(draws.slice(0,60));
   const contest=createContest();
   const lab=create68();
+  const season69=create69();
   for(let i=30;i<draws.length;i++) {
     const train=draws.slice(0,i);
     const tables=models(train,draws[i-1],trees);
@@ -81,9 +84,13 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={},track=false) {
     tables.v67=pool.v67;
     const pred=lab.predict(tables);
     tables.v68=pred.rows;
+    const next69=season69.predict(pool);
+    Object.assign(tables,next69.tables);
     const sets=lists68(pred.rows,ranked(pred.rows,100));
     const record={date:draws[i].date,actual,recency,primary:{},pools:{},ranks:{},picks:picks.map(t=>t.id)};
     record.choices67=choices;
+    record.picks69=next69.picks;
+    record.stable69=next69.stable;
     record.weights68=pred.weights;
     record.sets68=Object.fromEntries(Object.entries(sets).map(([id,a])=>[id,a.map(x=>x.number)]));
     record.spread67=variedTen(ranked(tables.v67,100)).map(t=>t.number);
@@ -130,6 +137,7 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={},track=false) {
     season.observe(tables,actual,record.ranks);
     contest.observe(pool,actual);
     lab.observe(pred,tables,actual,record,sets);
+    season69.observe(next69,tables,record);
   }
   const results=Object.values(stats).map(r=>({...r,loss:r.loss/r.total,correct:r.hits.reduce((a,b)=>a+b,0)})).sort((a,b)=>a.loss-b.loss);
   const tables=models(draws,context,trees);
@@ -145,6 +153,9 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={},track=false) {
   tables.v67=pool.v67;
   const pred=lab.predict(tables);
   tables.v68=pred.rows;
+  const next69=season69.predict(pool);
+  Object.assign(tables,next69.tables);
+  const lab69=season69.report(next69);
   const digits67={choices,standings:contest.standings(),transitions:transitions(draws),previous:context.first,
     variedHits:history.filter(h=>h.spread67.includes(h.actual)).length};
   const tracker=track?results.map(t=>rankStats(history,t.id,results.length)).filter(Boolean).sort((a,b)=>a.average-b.average):[];
@@ -154,12 +165,13 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={},track=false) {
   variants.v67.hundred=ranked(tables.v67,100);
   variants.v67.spread=variedTen(variants.v67.hundred);
   variants.v68.hundred=ranked(tables.v68,100);
+  for(const id of locked)variants[id].hundred=ranked(tables[id],100);
   const lab68={...lab.report(),weights:pred.weights,lists:lists68(tables.v68,variants.v68.hundred),patterns:describe68(draws)};
   const counts=Array.from({length:6},(_,p)=>digits.map(k=>draws.filter(d=>Number(d.first[p])===k).length));
   const summaries=Object.fromEntries(compareIds.map(id=>[id,summarize(history,id)]));
   const patterns=draws.map(d=>pattern(d.first));
   return {variants,results,total,counts,weights,summaries,patterns,tracker,shares:current.shares,from:draws[60].date,to:draws.at(-1).date,
-    history,picks,recency,digits67,lab68,sensitivity:season.sensitivity(),audit:track?audit66(draws,history,results):null,
+    history,picks,recency,digits67,lab68,lab69,sensitivity:season.sensitivity(),audit:track?audit66(draws,history,results):null,
     spreadHits:history.filter(r=>r.spread?.includes(r.actual)).length,
     ablation:Object.values(ablation).map(a=>({...a,loss:a.loss/a.n})),defaultId:'v65'};
 }

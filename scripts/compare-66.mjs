@@ -22,3 +22,7 @@ console.table(blocks.map(b=>({from:b.from,to:b.to,...Object.fromEntries(Object.e
 console.table(ablations.map(t=>({omit:t.id,n:t.full?.n,full:t.full?.rank,without:t.without?.rank,loss:t.without?.loss,ten:t.without?.ten})));
 console.table(strategies);
 console.table(confidence);
+console.table(report.lab69.results.map(({id,average,loss,stability,recent,hits})=>({
+  id,average,loss,stability,recent:recent.map(t=>t?.average.toFixed(1)).join('/'),hits:hits.join('/')
+})));
+console.log(report.lab69.picks,report.lab69.stable);
