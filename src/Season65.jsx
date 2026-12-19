@@ -15,10 +15,10 @@ export function Recency({report:r,id}) {
     {active==='byDigit'&&<p>ครึ่งชีวิตจากแสนถึงหน่วย · {halves.join(' / ')} งวด</p>}
     {stats&&<p>อันดับเฉลี่ยของเลขที่ออกจริง <b>{fmt(stats.average)}</b> จากล้านชุด · ติด Top 100 จำนวน {stats.counts[0]}/{stats.total} งวด
       {stats.bound!=null&&stats.bound>=.05?' · ยังไม่มีหลักฐานเพียงพอว่าดีกว่าฐานโอกาสเท่ากัน':''}</p>}
-    {id==='v65'&&r.variants.v65.hundred.length>0&&<details className="comparison">
-      <summary>ดู Top 100 · เรียงตามคะแนน V6.5</summary>
+    {r.variants[id].hundred?.length>0&&<details className="comparison">
+      <summary>ดู Top 100 · เรียงตามคะแนน {firstNames[id]}</summary>
       {Array.from({length:10},(_,i)=><div key={i}><b>อันดับ {10*i+1}–{10*i+10}</b>
-        <div className="pick-line">{r.variants.v65.hundred.slice(i*10,i*10+10).map(t=><span key={t.number}>{t.number}</span>)}</div></div>)}
+        <div className="pick-line">{r.variants[id].hundred.slice(i*10,i*10+10).map(t=><span key={t.number}>{t.number}</span>)}</div></div>)}
     </details>}
   </>;
 }

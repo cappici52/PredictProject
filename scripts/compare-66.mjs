@@ -1,0 +1,19 @@
+import {readFile} from 'node:fs/promises';
+import {validDraw} from '../src/engine.mjs';
+import {analyzeFirst} from '../src/first-prize.mjs';
+import {loadTrees} from './load-trees.mjs';
+
+const {draws}=JSON.parse(await readFile(new URL('../data/cache.json',import.meta.url),'utf8')
+  .catch(()=>readFile(new URL('../data/history.json',import.meta.url),'utf8')));
+if(!draws.every((d,i)=>validDraw(d)&&(!i||d.date>draws[i-1].date))) throw Error('Invalid archive');
+const report=analyzeFirst(draws,draws.at(-1),await loadTrees(draws,true),true);
+const {table,hits,simulation,earlyLeader}=report.audit;
+console.log(report.from,report.to,report.total);
+console.table(table.map(t=>({id:t.id,n:t.n,average:t.average.toFixed(1),
+  early:t.early?.toFixed(1),late:t.late?.toFixed(1),loss:t.loss.toFixed(6),
+  top:t.counts.join('/'),digits:t.hits.join('/')})));
+console.dir({earlyLeader,hits,simulation},{depth:6});
+const {choices,standings,transitions,variedHits}=report.digits67;
+console.log('V6.7',choices,transitions.repeats,transitions.distribution,variedHits);
+console.log('tests',standings.flat().length,'adjusted < .05',standings.flat().filter(t=>t.adjusted!=null&&t.adjusted<.05).length);
+console.table(standings.map(rows=>rows.find(t=>t.id==='v67')));

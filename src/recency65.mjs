@@ -46,13 +46,18 @@ export function createV65(initial) {
   let rounds=0;
   function predict(tables) {
     const {half,halves,dynamic,byDigit}=grid.select();
+    // V6.6 challenger stays outside the frozen V6.5 selection rule.
+    const multiScale=six().map((_,p)=>{
+      const rows=[3,24,96].map(h=>grid.weights(grid.grid[h-3],p));
+      return rows[0].map((v,d)=>(v+rows[1][d]+rows[2][d])/3);
+    });
     const hybrid=tables.recent24.map((row,p)=>row.map((v,d)=>
       .4*v+.35*tables.noCross[p][d]+.25*tables.auto[p][d]));
     const candidates={...tables,dynamic,byDigit,hybrid};
     // Equal weighting of normalized mean rank and per-digit loss relative to uniform.
     const cost=id=>results[id].rank/500000.5+results[id].loss/Math.log(10);
     const chosen=best(contenders,cost);
-    return {half,halves,chosen,rounds,tables:{dynamic,byDigit,hybrid,v65:candidates[chosen]}};
+    return {half,halves,chosen,rounds,tables:{dynamic,byDigit,hybrid,multiScale,v65:candidates[chosen]}};
   }
   function observe(tables,actual,ranks) {
     for(const id of contenders) {

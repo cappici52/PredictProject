@@ -3,12 +3,16 @@ import {createSelector,diverse} from './selector-six.mjs';
 import {adaptiveMix,compareIds,measurePool,summarize,pattern} from './prize63.mjs';
 import {createV64,marginals,rankOf,rankStats} from './rank64.mjs';
 import {createV65} from './recency65.mjs';
+import {audit66} from './audit66.mjs';
+import {createContest,transitions,variedTen} from './digits67.mjs';
 
 export const firstNames={...SIX_MODEL_NAMES,pairs:'ความถี่คู่ติดกัน',forest:'Random Forest',xgb:'XGBoost',combined:'V6.1 · สูตรผสมรายหลัก'};
 Object.assign(firstNames,{v62:'V6.2 · เลือกสูตรรายหลัก',auto:'ช่วงปีอัตโนมัติรายหลัก',cross:'ความสัมพันธ์ข้ามหลัก',years:'ความถี่ 1–20 ปี',spread:'V6.2 · กระจายเลข'});
 Object.assign(firstNames,{noCross:'V6.2 · ไม่ใช้สูตรข้ามหลัก',v63:'V6.3 · ผสมปรับน้ำหนักรายหลัก'});
 Object.assign(firstNames,{lagPairs:'เลขคู่งวดก่อน · 15 คู่',lagTriples:'เลขสามหลักงวดก่อน · 20 กลุ่ม',tuned:'No-Cross ปรับสัดส่วน',v64:'V6.4 · ความสัมพันธ์ในชุดสามหลัก'});
 Object.assign(firstNames,{dynamic:'ครึ่งชีวิตอัตโนมัติ',byDigit:'ครึ่งชีวิตแยกรายหลัก',hybrid:'สูตรผสม 40/35/25',v65:'V6.5 · เลือกจากอันดับและ Log loss'});
+firstNames.multiScale='V6.6 · ผสม 3 ระยะ';
+firstNames.v67='V6.7 · แชมป์รายหลัก';
 const normalize=row=>{
   const total=row.reduce((a,b)=>a+b,0);
   return row.map(v=>v/total);
@@ -58,6 +62,7 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={},track=false) {
   const mix=adaptiveMix();
   const model64=createV64();
   const season=createV65(draws.slice(0,60));
+  const contest=createContest();
   for(let i=30;i<draws.length;i++) {
     const train=draws.slice(0,i);
     const tables=models(train,draws[i-1],trees);
@@ -69,7 +74,11 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={},track=false) {
     Object.assign(tables,model64(train,draws[i-1],tables,actual).tables);
     const {tables:extra,...recency}=season.predict(tables);
     Object.assign(tables,extra);
+    const {choices,pool}=contest.predict(tables);
+    tables.v67=pool.v67;
     const record={date:draws[i].date,actual,recency,primary:{},pools:{},ranks:{},picks:picks.map(t=>t.id)};
+    record.choices67=choices;
+    record.spread67=variedTen(ranked(tables.v67,100)).map(t=>t.number);
     history.push(record);
     for(const id of new Set([...Object.keys(ablation),...Object.keys(without)])) {
       const rows=without[id]??v62;
@@ -107,7 +116,11 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={},track=false) {
       if(number===actual) row.exact++;
       if(top.some(t=>t.number===actual)) row.ten++;
     }
+    if(track&&record.primary.dynamic===actual) {
+      record.hit={previous:train.at(-1).first,weights:tables.dynamic};
+    }
     season.observe(tables,actual,record.ranks);
+    contest.observe(pool,actual);
   }
   const results=Object.values(stats).map(r=>({...r,loss:r.loss/r.total,correct:r.hits.reduce((a,b)=>a+b,0)})).sort((a,b)=>a.loss-b.loss);
   const tables=models(draws,context,trees);
@@ -119,14 +132,21 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={},track=false) {
   Object.assign(tables,current.tables);
   const {tables:extra,...recency}=season.predict(tables);
   Object.assign(tables,extra);
+  const {choices,pool}=contest.predict(tables);
+  tables.v67=pool.v67;
+  const digits67={choices,standings:contest.standings(),transitions:transitions(draws),previous:context.first,
+    variedHits:history.filter(h=>h.spread67.includes(h.actual)).length};
   const tracker=track?results.map(t=>rankStats(history,t.id,results.length)).filter(Boolean).sort((a,b)=>a.average-b.average):[];
   const variants=Object.fromEntries(Object.entries(tables).map(([id,g])=>[id,describe(g)]));
   variants.v62.spread=diverse(v62);
   variants.v65.hundred=ranked(tables.v65,100);
+  variants.v67.hundred=ranked(tables.v67,100);
+  variants.v67.spread=variedTen(variants.v67.hundred);
   const counts=Array.from({length:6},(_,p)=>digits.map(k=>draws.filter(d=>Number(d.first[p])===k).length));
   const summaries=Object.fromEntries(compareIds.map(id=>[id,summarize(history,id)]));
   const patterns=draws.map(d=>pattern(d.first));
   return {variants,results,total,counts,weights,summaries,patterns,tracker,shares:current.shares,from:draws[60].date,to:draws.at(-1).date,
-    history,picks,recency,sensitivity:season.sensitivity(),spreadHits:history.filter(r=>r.spread?.includes(r.actual)).length,
+    history,picks,recency,digits67,sensitivity:season.sensitivity(),audit:track?audit66(draws,history,results):null,
+    spreadHits:history.filter(r=>r.spread?.includes(r.actual)).length,
     ablation:Object.values(ablation).map(a=>({...a,loss:a.loss/a.n})),defaultId:'v65'};
 }

@@ -62,6 +62,7 @@ export function Explorer({report,choice,dateLabel}) {
       <select value={index} onChange={e=>setIndex(Number(e.target.value))}>{report.history.map((r,i)=><option key={r.date} value={i}>{dateLabel(r.date)}</option>).reverse()}</select>
     </label>
     {number?<><p>ชุดหลัก {number} · ผลจริง {h.actual}</p>
+        {choice==='v67'&&<p>สูตรจากแสนถึงหน่วย · {h.choices67.map(id=>firstNames[id]).join(' / ')}<br/>แบบกระจาย · {h.spread67.join(' ')}</p>}
       <div className="table-scroll"><table><thead><tr><th>หลัก</th><th>ทาย</th><th>จริง</th><th>ผล</th>{pool&&<th>3 ตัวเลือก</th>}</tr></thead>
       <tbody>{places.map((name,p)=><tr key={p} className={number[p]===h.actual[p]?'active-model':''}><th>{name}</th><td>{number[p]}</td><td>{h.actual[p]}</td><td>{number[p]===h.actual[p]?'ตรง':'ผิด'}</td>{pool&&<td>{pool.digits[p].split('').join(' · ')}</td>}</tr>)}</tbody></table></div>
       {pool&&<p>{pool.rank?'อยู่ในกลุ่ม 729 ที่อันดับ '+pool.rank:'ผลจริงอยู่นอกกลุ่ม 729 ชุด'}</p>}
