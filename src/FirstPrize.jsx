@@ -6,11 +6,13 @@ import {Agreement,Million,Tracker} from './RankLab.jsx';
 import {Recency,Championship,Live65} from './Season65.jsx';
 import {Audit66,Live66} from './Audit66.jsx';
 import {Digits67,Live67} from './Digits67.jsx';
+import {Lab68,Live68} from './Lab68.jsx';
 import {SIX_MODEL_DESCRIPTIONS} from './six-engine.mjs';
 
 const places=['แสน','หมื่น','พัน','ร้อย','สิบ','หน่วย'];
 const pct=n=>(100*n).toFixed(2)+'%';
 const notes={...SIX_MODEL_DESCRIPTIONS,
+  v68:'ผสมสูตรครึ่งชีวิตอัตโนมัติ ผสมสามระยะ ความสัมพันธ์กับงวดก่อน XGBoost และ Random Forest แยกรายหลัก ใช้เฉพาะสูตรที่พร้อมในแต่ละงวด',
   v67:'เลือกสูตรที่ตรงบ่อยที่สุดแยกตามตำแหน่ง แล้วคูณน้ำหนักทั้งหกหลักเพื่อจัดอันดับ',
   multiScale:'เฉลี่ยน้ำหนักรายหลักจากครึ่งชีวิต 3, 24 และ 96 งวดอย่างละหนึ่งในสาม สูตรทดลองนี้แยกจากการเลือกสูตรของ V6.5',
   v65:'เลือกจาก 6 สูตรด้วยอันดับเฉลี่ยของผลจริงและ Log loss รายหลัก เทียบกับฐานโอกาสเท่ากัน ให้น้ำหนักสองเกณฑ์เท่ากัน ใช้เฉพาะผลก่อนงวดที่ทาย',
@@ -64,7 +66,7 @@ export function FirstPrize({result,dateLabel}) {
   const row=r.results.find(t=>t.id===choice);
   const base=r.results.find(t=>t.id==='uniform');
   return <section className="forecast prize">
-    <div className="results-title"><h3>รางวัลที่หนึ่ง · งวดถัดจาก {dateLabel(result.context.date)}</h3><span>V6.7</span></div>
+    <div className="results-title"><h3>รางวัลที่หนึ่ง · งวดถัดจาก {dateLabel(result.context.date)}</h3><span>V6.8</span></div>
     <div className="rank-controls" role="group" aria-label="รูปแบบการดูผล">
       <button className="alternative-button" aria-pressed={!research} onClick={()=>setResearch(false)}>ทั่วไป</button>
       <button className="alternative-button" aria-pressed={research} onClick={()=>setResearch(true)}>วิจัย · ดูอันดับครบล้านชุด</button>
@@ -100,6 +102,7 @@ export function FirstPrize({result,dateLabel}) {
     {!top.length&&<p>ทุกเลขมีน้ำหนักเท่ากัน จึงยังไม่มีอันดับสำหรับงวดถัดไป</p>}
     {!varied&&<Recency report={r} id={choice}/>}
     {choice==='v67'&&<Digits67 report={r}/>}
+    {choice==='v68'&&<Lab68 report={r} dateLabel={dateLabel}/>}
     <Championship report={r}/>
     {r.audit&&<Audit66 report={r} dateLabel={dateLabel}/>}
     {research&&<>
@@ -166,7 +169,7 @@ export function FirstJournal({records=[],dateLabel}) {
   const settled=rows.filter(r=>r.actual&&!r.excluded&&!r.firstExcluded);
   const hits=n=>settled.filter(r=>r.firstV6.groups[r.firstV6.model].slice(0,n).includes(r.actual.first)).length;
   const current=records.filter(r=>r.first64).map(r=>({...r,first63:r.first64,excluded63:r.excluded64}));
-  return <section className="forecast"><Live67 records={records} dateLabel={dateLabel}/><Live66 records={records} dateLabel={dateLabel}/><Live65 records={records} dateLabel={dateLabel}/><Live63 records={current} version="6.4" dateLabel={dateLabel}/><Live63 records={records} dateLabel={dateLabel}/><h3>บันทึกเดิม V6.2</h3>
+  return <section className="forecast"><Live68 records={records} dateLabel={dateLabel}/><Live67 records={records} dateLabel={dateLabel}/><Live66 records={records} dateLabel={dateLabel}/><Live65 records={records} dateLabel={dateLabel}/><Live63 records={current} version="6.4" dateLabel={dateLabel}/><Live63 records={records} dateLabel={dateLabel}/><h3>บันทึกเดิม V6.2</h3>
     {Object.keys(totals).length?<div className="table-scroll"><table><thead><tr><th>สูตร</th><th>ครบชุดหลัก</th><th>ครบใน 10 ชุด</th><th>ตรงตำแหน่ง</th></tr></thead><tbody>
       {Object.values(totals).sort((a,b)=>b.hits/b.n-a.hits/a.n||b.ten/b.n-a.ten/a.n).map(t=><tr key={t.id}><th>{firstNames[t.id]}</th><td>{t.hits}/{t.n}</td><td>{t.ten}/{t.n}</td><td>{pct(t.correct/(6*t.n))}</td></tr>)}
     </tbody></table></div>:<p>รอผล GLO งวดถัดไป นับเฉพาะรายการที่บันทึกก่อนวันออกรางวัล</p>}

@@ -63,6 +63,8 @@ export function Explorer({report,choice,dateLabel}) {
     </label>
     {number?<><p>ชุดหลัก {number} · ผลจริง {h.actual}</p>
         {choice==='v67'&&<p>สูตรจากแสนถึงหน่วย · {h.choices67.map(id=>firstNames[id]).join(' / ')}<br/>แบบกระจาย · {h.spread67.join(' ')}</p>}
+        {choice==='v68'&&<><p>ตามคะแนน · {h.sets68.score.join(' ')}<br/>กระจายจาก Top 100 · {h.sets68.coverage.join(' ')}<br/>ครบทุกเลข · {h.sets68.all.join(' ')}</p>
+          {h.weights68.map((w,p)=><p key={p}>{places[p]} · {Object.entries(w).map(([id,v])=>firstNames[id]+' '+(100*v).toFixed(2)+'%').join(' / ')}</p>)}</>}
       <div className="table-scroll"><table><thead><tr><th>หลัก</th><th>ทาย</th><th>จริง</th><th>ผล</th>{pool&&<th>3 ตัวเลือก</th>}</tr></thead>
       <tbody>{places.map((name,p)=><tr key={p} className={number[p]===h.actual[p]?'active-model':''}><th>{name}</th><td>{number[p]}</td><td>{h.actual[p]}</td><td>{number[p]===h.actual[p]?'ตรง':'ผิด'}</td>{pool&&<td>{pool.digits[p].split('').join(' · ')}</td>}</tr>)}</tbody></table></div>
       {pool&&<p>{pool.rank?'อยู่ในกลุ่ม 729 ที่อันดับ '+pool.rank:'ผลจริงอยู่นอกกลุ่ม 729 ชุด'}</p>}

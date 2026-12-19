@@ -17,3 +17,8 @@ const {choices,standings,transitions,variedHits}=report.digits67;
 console.log('V6.7',choices,transitions.repeats,transitions.distribution,variedHits);
 console.log('tests',standings.flat().length,'adjusted < .05',standings.flat().filter(t=>t.adjusted!=null&&t.adjusted<.05).length);
 console.table(standings.map(rows=>rows.find(t=>t.id==='v67')));
+const {blocks,ablations,strategies,confidence}=report.lab68;
+console.table(blocks.map(b=>({from:b.from,to:b.to,...Object.fromEntries(Object.entries(b.models).map(([id,t])=>[id,t.rank.toFixed(1)]))})));
+console.table(ablations.map(t=>({omit:t.id,n:t.full?.n,full:t.full?.rank,without:t.without?.rank,loss:t.without?.loss,ten:t.without?.ten})));
+console.table(strategies);
+console.table(confidence);
