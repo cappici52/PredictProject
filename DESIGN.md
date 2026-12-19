@@ -5,6 +5,8 @@ description: A personal Thai lottery statistics workbench in a retro pixel style
 
 # Design System
 
+V6.4 keeps the default first-prize view focused on the lead pick and top ten. Research mode adds the million-number lookup, five choices per digit and a mint rank plot with a dashed reference and keyboard-accessible range control.
+
 V6.3 shows three ranked digits per position in six columns (three on small screens). A bounded ranked list and native limit selector keep the 729-entry comparison separate from the unrestricted ranking. Use text labels alongside color for mismatched digits.
 
 V6.2 extends the prize view with position choices, score/diversity modes, a near-match filter and model exclusions. Keep the comparison and live tournament visually distinct.

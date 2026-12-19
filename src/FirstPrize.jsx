@@ -2,11 +2,16 @@ import React,{useState} from 'react';
 import {firstNames} from './first-prize.mjs';
 import {candidateName} from './selector-six.mjs';
 import {Pool,Explorer,Live63} from './Prize63.jsx';
+import {Agreement,Million,Tracker} from './RankLab.jsx';
 import {SIX_MODEL_DESCRIPTIONS} from './six-engine.mjs';
 
 const places=['แสน','หมื่น','พัน','ร้อย','สิบ','หน่วย'];
 const pct=n=>(100*n).toFixed(2)+'%';
 const notes={...SIX_MODEL_DESCRIPTIONS,
+  v64:'แยกเป็นสามตัวหน้าและสามตัวหลัง ภายในแต่ละกลุ่มใช้หลักแรกช่วยคำนวณหลักถัดไป และสองหลักแรกช่วยคำนวณหลักสุดท้าย ผสมกับน้ำหนัก No-Cross ที่ปรับสัดส่วนแล้ว',
+  lagPairs:'เทียบ 15 คู่ตำแหน่งของรางวัลที่หนึ่งงวดก่อนกับข้อมูลอดีต ใช้จำนวนคู่ที่ตรงถ่วงน้ำหนักผลที่ตามมา บวก 15 ต่อเลข',
+  lagTriples:'เทียบ 20 กลุ่มสามตำแหน่งของงวดก่อน ใช้จำนวนกลุ่มที่ตรงถ่วงน้ำหนักผลที่ตามมา บวก 10 ต่อเลข',
+  tuned:'ลองน้ำหนัก No-Cross 0%, 25%, 50%, 75% และ 100% ที่เหลือใช้ความถี่ปรับเรียบ 10 เลือกแยกหลักด้วย Log loss สะสมก่อนรู้ผลแต่ละงวด',
   v63:'ถ่วงน้ำหนักแยกรายหลักจาก V6.2 แบบไม่ใช้สูตรข้ามหลัก ช่วงปีอัตโนมัติ สูตรผสมเดิม งวดใหม่ 24 งวด และโมเดลต้นไม้ที่พร้อมใช้',
   noCross:'เลือกสูตรแยกแต่ละหลักตามกติกา V6.2 โดยตัดตัวเลือกความสัมพันธ์ข้ามหลักออก',
   v62:'แต่ละหลักเลือกสูตรที่มี Log loss เฉลี่ยต่ำสุดจากผลก่อนหน้าอย่างน้อย 30 งวด รวมสูตรความถี่ย้อนหลัง 1–20 ปี',
@@ -41,6 +46,7 @@ export function FirstPrize({result,dateLabel}) {
   const r=result.firstReport;
   const [choice,setChoice]=useState(r?.defaultId);
   const [spread,setSpread]=useState(false);
+  const [research,setResearch]=useState(false);
   if(!r) return <p className="honesty-note">ต้องมีอย่างน้อย 61 งวด ลองเลือกวันที่ใหม่ขึ้น</p>;
   const {positions}=r.variants[choice];
   const varied=choice==='v62'&&spread;
@@ -48,13 +54,18 @@ export function FirstPrize({result,dateLabel}) {
   const row=r.results.find(t=>t.id===choice);
   const base=r.results.find(t=>t.id==='uniform');
   return <section className="forecast prize">
-    <div className="results-title"><h3>รางวัลที่หนึ่ง · งวดถัดจาก {dateLabel(result.context.date)}</h3><span>V6.3</span></div>
+    <div className="results-title"><h3>รางวัลที่หนึ่ง · งวดถัดจาก {dateLabel(result.context.date)}</h3><span>V6.4</span></div>
+    <div className="rank-controls" role="group" aria-label="รูปแบบการดูผล">
+      <button className="alternative-button" aria-pressed={!research} onClick={()=>setResearch(false)}>ทั่วไป</button>
+      <button className="alternative-button" aria-pressed={research} onClick={()=>setResearch(true)}>วิจัย · ดูอันดับครบล้านชุด</button>
+    </div>
     <p className="six-verdict">{r.results[0].id==='uniform'?'ฐานโอกาสเท่ากันได้ Log loss ต่ำสุด ยังไม่พบสูตรที่ให้คะแนนดีกว่าฐานในช่วงนี้':'สูตรที่ได้ Log loss ต่ำสุดในช่วงนี้คือ '+firstNames[r.results[0].id]+' · ยังต้องตรวจผลกับงวดใหม่'}</p>
     {result.manual&&<p>ผลที่กรอกต่างจากคลัง งวดถัดไปจึงใช้ได้เฉพาะสูตรสถิติ ส่วนผลย้อนหลังใช้ข้อมูลที่ยืนยันแล้ว</p>}
     <label className="year-picker">สูตรทดลอง
       <select value={choice} onChange={e=>setChoice(e.target.value)}>{Object.keys(r.variants).map(id=><option key={id} value={id}>{firstNames[id]}</option>)}</select>
     </label>
     <p>{notes[choice]}</p>
+    {['v64','tuned'].includes(choice)&&<p>สัดส่วน No-Cross จากแสนถึงหน่วย · {r.shares.map(s=>s*100+'%').join(' / ')}</p>}
     {(choice==='v62'||choice==='auto')&&<div className="table-scroll"><table><thead><tr><th>หลัก</th><th>เลขนำ</th><th>สูตรที่ใช้</th><th>ช่วงปีที่ดีที่สุดในกลุ่มความถี่</th></tr></thead><tbody>
       {r.picks.map((pick,j)=><tr key={j}><th>{places[j]}</th><td>{top[0]?.number[j]??'—'}</td><td>{choice==='auto'?notesLabel(pick.year):candidateName(pick.id,firstNames)}</td><td>{pick.year} ปี</td></tr>)}
     </tbody></table></div>}
@@ -69,11 +80,17 @@ export function FirstPrize({result,dateLabel}) {
         <div>ถูกครบ 6 ตัว · {varied?'10 ชุดกระจาย':'Top 10'}<b>{varied?r.spreadHits:row.ten} / {row.issued} งวด</b></div></div>
       <p>{varied?'แต่ละหลักใช้เลข 0–9 อย่างละหนึ่งครั้ง เริ่มจากชุดคะแนนสูงสุด การกระจายไม่เพิ่มโอกาสถูกเมื่อทุกเลขเท่าเทียมกัน':'เรียงตามคะแนนสูตร เสมอกันเรียงเลขน้อยก่อน'} · น้ำหนักไม่ใช่โอกาสถูกที่ยืนยันแล้ว</p>
       <div className="pick-line">{top.map((t,i)=><span key={t.number} className={i===0?'primary-pick':''}>{t.number}</span>)}</div>
+      <Agreement report={r} top={top}/>
+      {choice==='v64'&&<p>คะแนนชุดคิดจากน้ำหนักของสองกลุ่มสามหลัก ตารางรายหลักแสดงผลรวมน้ำหนักของเลขเดียวกันในแต่ละตำแหน่ง</p>}
       <details className="comparison"><summary>คะแนนและที่มาของแต่ละชุด</summary>
         {top.map(({number,score})=><div key={number}><b>{number} · น้ำหนัก {(score*100).toFixed(7)}%</b>
           <p>{[...number].map((digit,j)=>places[j]+' '+digit+' ออก '+r.counts[j][digit]+' ครั้ง ('+pct(positions[j][+digit])+')').join(' · ')}</p></div>)}
       </details>
     </>}
+    {!top.length&&<p>ทุกเลขมีน้ำหนักเท่ากัน จึงยังไม่มีอันดับสำหรับงวดถัดไป</p>}
+    {research&&<>
+    {top.length>0&&<Million key={choice} report={r} id={choice}/>}
+    <Tracker report={r} id={choice} dateLabel={dateLabel}/>
     <Pool key={'pool'+choice} report={r} id={choice} dateLabel={dateLabel}/>
     <Explorer report={r} choice={choice} dateLabel={dateLabel}/>
     <Matrix key={choice} positions={positions} counts={r.counts}/>
@@ -87,6 +104,7 @@ export function FirstPrize({result,dateLabel}) {
       {r.results.map(t=><tr key={t.id} className={choice===t.id?'active-model':''}><th>{firstNames[t.id]}</th><td>{t.loss.toFixed(6)}</td><td>{t.issued?pct(t.correct/(6*t.issued)):'—'}</td><td>{t.issued?t.exact+' / '+t.issued:'—'}</td><td>{t.issued?t.ten+' / '+t.issued:'—'}</td></tr>)}
     </tbody></table></div>
     <p>ตารางใช้โหมดคะแนนสูงสุด · Log loss ของเลขจริงหาร 6 ยิ่งต่ำยิ่งดี · ฐานเท่ากัน {base.loss.toFixed(6)} ไม่จัดอันดับชุดเลข · โอกาสถูกครบ 6 ตัวต่อชุด 1 ในล้าน การตรงบางหลักไม่นับเป็นรางวัลที่หนึ่ง</p>
+    </>}
   </section>;
 }
 const notesLabel=y=>'ความถี่ '+y+' ปี';
@@ -133,7 +151,8 @@ export function FirstJournal({records=[],dateLabel}) {
   const rows=records.filter(r=>r.firstV6);
   const settled=rows.filter(r=>r.actual&&!r.excluded&&!r.firstExcluded);
   const hits=n=>settled.filter(r=>r.firstV6.groups[r.firstV6.model].slice(0,n).includes(r.actual.first)).length;
-  return <section className="forecast"><Live63 records={records} dateLabel={dateLabel}/><h3>บันทึกเดิม V6.2</h3>
+  const current=records.filter(r=>r.first64).map(r=>({...r,first63:r.first64,excluded63:r.excluded64}));
+  return <section className="forecast"><Live63 records={current} version="6.4" dateLabel={dateLabel}/><Live63 records={records} dateLabel={dateLabel}/><h3>บันทึกเดิม V6.2</h3>
     {Object.keys(totals).length?<div className="table-scroll"><table><thead><tr><th>สูตร</th><th>ครบชุดหลัก</th><th>ครบใน 10 ชุด</th><th>ตรงตำแหน่ง</th></tr></thead><tbody>
       {Object.values(totals).sort((a,b)=>b.hits/b.n-a.hits/a.n||b.ten/b.n-a.ten/a.n).map(t=><tr key={t.id}><th>{firstNames[t.id]}</th><td>{t.hits}/{t.n}</td><td>{t.ten}/{t.n}</td><td>{pct(t.correct/(6*t.n))}</td></tr>)}
     </tbody></table></div>:<p>รอผล GLO งวดถัดไป นับเฉพาะรายการที่บันทึกก่อนวันออกรางวัล</p>}

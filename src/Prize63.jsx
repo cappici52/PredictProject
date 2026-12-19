@@ -69,10 +69,10 @@ export function Explorer({report,choice,dateLabel}) {
   </details>;
 }
 
-export function Live63({records,dateLabel}) {
+export function Live63({records,dateLabel,version='6.3'}) {
   const rows=liveResults(records);
   return <section className="forecast">
-    <h2>V6.3 · แข่งขันจากคำทำนายก่อนออกรางวัล</h2>
+    <h2>V{version} · แข่งขันจากคำทำนายก่อนออกรางวัล</h2>
     {rows.length?<div className="table-scroll"><table><thead><tr><th>สูตร</th><th>งวด</th><th>ครบชุดหลัก</th><th>ครบใน Top 10</th><th>ครบใน 729</th><th>ตรงตำแหน่ง</th></tr></thead>
       <tbody>{rows.map(r=><tr key={r.id}><th>{firstNames[r.id]}</th><td>{r.n}</td><td>{r.primary}</td><td>{r.ten}</td><td>{compareIds.includes(r.id)?r.pool:'—'}</td><td>{rate(r.correct,6*r.n)}</td></tr>)}</tbody></table></div>
       :<p>ยังไม่มีผลตรวจจริง เริ่มนับเมื่อได้รับผลงวดถัดไปจาก GLO</p>}

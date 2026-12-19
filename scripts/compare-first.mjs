@@ -7,7 +7,8 @@ const {draws}=JSON.parse(await readFile(new URL('../data/cache.json',import.meta
   .catch(()=>readFile(new URL('../data/history.json',import.meta.url),'utf8')));
 if(!draws.every((d,i)=>validDraw(d)&&(!i||d.date>draws[i-1].date))) throw Error('Invalid archive');
 const trees=await loadTrees(draws,true);
-const report=analyzeFirst(draws,draws.at(-1),trees);
+const report=analyzeFirst(draws,draws.at(-1),trees,true);
+console.table(report.tracker.map(({id,average,counts,bound})=>({id,average,bound,counts:counts.join('/')})));
 console.log(report.from,report.to,report.total);
 console.table(Object.entries(report.summaries).map(([id,r])=>({id,n:r.issued,
   top3:r.byDigit.reduce((a,b)=>a+b,0),positions:r.byDigit.join('/'),

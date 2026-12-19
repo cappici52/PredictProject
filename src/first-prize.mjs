@@ -1,25 +1,27 @@
 import { SIX_MODEL_NAMES, sixDistributions } from './six-engine.mjs';
 import {createSelector,diverse} from './selector-six.mjs';
 import {adaptiveMix,compareIds,measurePool,summarize,pattern} from './prize63.mjs';
+import {createV64,marginals,rankOf,rankStats} from './rank64.mjs';
 
 export const firstNames={...SIX_MODEL_NAMES,pairs:'ความถี่คู่ติดกัน',forest:'Random Forest',xgb:'XGBoost',combined:'V6.1 · สูตรผสมรายหลัก'};
 Object.assign(firstNames,{v62:'V6.2 · เลือกสูตรรายหลัก',auto:'ช่วงปีอัตโนมัติรายหลัก',cross:'ความสัมพันธ์ข้ามหลัก',years:'ความถี่ 1–20 ปี',spread:'V6.2 · กระจายเลข'});
 Object.assign(firstNames,{noCross:'V6.2 · ไม่ใช้สูตรข้ามหลัก',v63:'V6.3 · ผสมปรับน้ำหนักรายหลัก'});
+Object.assign(firstNames,{lagPairs:'เลขคู่งวดก่อน · 15 คู่',lagTriples:'เลขสามหลักงวดก่อน · 20 กลุ่ม',tuned:'No-Cross ปรับสัดส่วน',v64:'V6.4 · ความสัมพันธ์ในชุดสามหลัก'});
 const normalize=row=>{
   const total=row.reduce((a,b)=>a+b,0);
   return row.map(v=>v/total);
 };
-const order=(a,b)=>b.score-a.score || a.number.localeCompare(b.number);
+const order=(a,b)=>b.log-a.log || a.number.localeCompare(b.number);
 const digits=Array.from({length:10},(_,i)=>i);
 
 // Each independent group contains either one digit or one two-digit pair.
 // The best ten prefixes suffice because later groups have identical suffix choices.
 function ranked(groups) {
   if(groups.every(g=>Math.max(...g)-Math.min(...g)<1e-12)) return [];
-  let best=[{number:'',score:1}];
+  let best=[{number:'',score:1,log:0}];
   for(const g of groups) {
-    const choices=g.map((score,i)=>({number:String(i).padStart(g.length===100?2:1,'0'),score})).sort(order).slice(0,10);
-    best=best.flatMap(prefix=>choices.map(c=>({number:prefix.number+c.number,score:prefix.score*c.score}))).sort(order).slice(0,10);
+    const choices=g.map((score,i)=>({number:String(i).padStart(Math.log10(g.length),'0'),score,log:Math.round(Math.log(score)*1e12)})).sort(order).slice(0,10);
+    best=best.flatMap(prefix=>choices.map(c=>({number:prefix.number+c.number,score:prefix.score*c.score,log:prefix.log+c.log}))).sort(order).slice(0,10);
   }
   return best;
 }
@@ -45,18 +47,15 @@ function models(train,context,trees) {
 }
 
 function describe(groups) {
-  const positions=groups.length===6?groups:groups.flatMap(pair=>[
-    digits.map(t=>digits.reduce((s,u)=>s+pair[10*t+u],0)),
-    digits.map(u=>digits.reduce((s,t)=>s+pair[10*t+u],0))
-  ]);
-  return {positions,top:ranked(groups)};
+  return {positions:marginals(groups),groups,top:ranked(groups)};
 }
 
-export function analyzeFirst(draws,context=draws.at(-1),trees={}) {
+export function analyzeFirst(draws,context=draws.at(-1),trees={},track=false) {
   if(draws.length<61) return null;
   const stats={}, total=draws.length-60,history=[],ablation={};
   const select=createSelector();
   const mix=adaptiveMix();
+  const model64=createV64();
   for(let i=30;i<draws.length;i++) {
     const train=draws.slice(0,i);
     const tables=models(train,draws[i-1],trees);
@@ -65,7 +64,8 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={}) {
     if(i<60) continue;
     Object.assign(tables,{auto,cross,v62,noCross:without.cross});
     tables.v63=mix(tables,actual).rows;
-    const record={date:draws[i].date,actual,primary:{},pools:{},picks:picks.map(t=>t.id)};
+    Object.assign(tables,model64(train,draws[i-1],tables,actual).tables);
+    const record={date:draws[i].date,actual,primary:{},pools:{},ranks:{},picks:picks.map(t=>t.id)};
     history.push(record);
     for(const id of new Set([...Object.keys(ablation),...Object.keys(without)])) {
       const rows=without[id]??v62;
@@ -87,6 +87,11 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={}) {
       row.issued++;
       const number=top[0].number;
       record.primary[id]=number;
+      if(track) {
+        const five=marginals(groups).map(row=>row.map((v,k)=>k).sort((a,b)=>row[b]-row[a]||a-b).slice(0,5));
+        const hits=five.map((list,p)=>list.includes(+actual[p]));
+        record.ranks[id]={...rankOf(groups,actual),hits};
+      }
       if(compareIds.includes(id)) record.pools[id]=measurePool(groups,actual);
       if(id==='v62') {
         record.top=top.map(t=>t.number);
@@ -105,12 +110,15 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={}) {
   Object.assign(tables,{auto,cross,v62,noCross:without.cross});
   const {rows,weights}=mix(tables);
   tables.v63=rows;
+  const current=model64(draws,context,tables);
+  Object.assign(tables,current.tables);
+  const tracker=track?results.map(t=>rankStats(history,t.id,results.length)).filter(Boolean).sort((a,b)=>a.average-b.average):[];
   const variants=Object.fromEntries(Object.entries(tables).map(([id,g])=>[id,describe(g)]));
   variants.v62.spread=diverse(v62);
   const counts=Array.from({length:6},(_,p)=>digits.map(k=>draws.filter(d=>Number(d.first[p])===k).length));
   const summaries=Object.fromEntries(compareIds.map(id=>[id,summarize(history,id)]));
   const patterns=draws.map(d=>pattern(d.first));
-  return {variants,results,total,counts,weights,summaries,patterns,from:draws[60].date,to:draws.at(-1).date,
+  return {variants,results,total,counts,weights,summaries,patterns,tracker,shares:current.shares,from:draws[60].date,to:draws.at(-1).date,
     history,picks,spreadHits:history.filter(r=>r.spread?.includes(r.actual)).length,
-    ablation:Object.values(ablation).map(a=>({...a,loss:a.loss/a.n})),defaultId:'v63'};
+    ablation:Object.values(ablation).map(a=>({...a,loss:a.loss/a.n})),defaultId:'v64'};
 }

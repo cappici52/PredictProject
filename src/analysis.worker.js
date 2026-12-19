@@ -9,7 +9,7 @@ self.onmessage = async ({data}) => {
     if(data.firstOnly) {
       const response=await fetch('/api/first-trees');
       if(!response.ok) throw new Error('โหลดข้อมูลรางวัลที่หนึ่งไม่ได้ ลองใหม่อีกครั้ง');
-      self.postMessage({result:{context:data.context,firstReport:analyzeFirst(data.all,data.context,await response.json())}});
+      self.postMessage({result:{context:data.context,firstReport:analyzeFirst(data.all,data.context,await response.json(),true)}});
       return;
     }
     const result=analyze(data.draws,data.context);

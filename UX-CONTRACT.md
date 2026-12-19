@@ -1,5 +1,7 @@
 # Lucky Pixel interaction contract
 
+V6.4 ranks in a dedicated worker and releases it when the selected model changes. Digit strings preserve leading zeroes. Full rankings break ties by number, mean ranks use midranks. Uniform predictions withhold ranks. New journal snapshots use their own first64 timestamp.
+
 V6.3 updates per-position mixture weights only after scoring each draw. The pool limit changes display only. Historical exploration uses the stored replay for that date and model. Compare live pools from first63 snapshots only; leave earlier version timestamps intact.
 
 V6.2 freezes choices before each observation and tracks both ranking modes. A new first62 timestamp controls scoring independently of the original firstV6 snapshot. Keep both histories.
