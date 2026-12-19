@@ -10,6 +10,7 @@ import { analyzeV5 } from './src/v5.mjs';
 import { loadTrees } from './scripts/load-trees.mjs';
 import { analyzeFirst } from './src/first-prize.mjs';
 import { journalSnapshot } from './src/prize63.mjs';
+import { frozenForecast,scoreFrozen } from './src/recency65.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const seed = JSON.parse(await readFile(resolve(root,'data/history.json'),'utf8'));
@@ -66,11 +67,12 @@ async function recordForecast(latest) {
     journalError=null;
     if(latest.date!==state.draws.at(-1)?.date) return;
     const prior=journal.find(row=>row.after===latest.date);
-    if(prior?.first64) return;
+    if(prior?.first65) return;
     const analysis=analyzeFirst(state.draws,latest,firstTrees);
-    const first64=analysis && journalSnapshot(analysis);
+    const first64=prior?.first64??(analysis && journalSnapshot(analysis));
+    const first65=analysis && frozenForecast(analysis);
     if(prior) {
-      if(first64) await saveJournal(journal.map(row=>row===prior?{...row,first64}:row));
+      if(first65) await saveJournal(journal.map(row=>row===prior?{...row,first64,first65}:row));
       return;
     }
     const draws=windowDraws(state.draws,20,new Date(latest.date+'T12:00:00+07:00'));
@@ -83,7 +85,7 @@ async function recordForecast(latest) {
     const v5=result && {groups:{...result.groups,v1,v2:report.two.blend,v3:analyzeTwo(draws,latest).top.map(t=>t.number),
       final:v4?.top.map(t=>t.number)??[]},short:result.short,wide:result.wide,
       top2:result.top2,top10:result.top10,count:state.draws.length};
-    const entry={after:latest.date,created:new Date().toISOString(),years:20,count:draws.length,v5,first64,
+    const entry={after:latest.date,created:new Date().toISOString(),years:20,count:draws.length,v5,first64,first65,
       two:snapshot(report.two),six:snapshot(report.six),
       v3:v5?.groups.v3??analyzeTwo(draws,latest).top.map(item=>item.number),
       v4:v4 && {year:v4.year,total:v4.total,numbers:v4.top.map(item=>item.number)}};
@@ -103,7 +105,8 @@ function publicData() {
     const excluded62=!!(next && row.first62 && next.date<=bangkokDay.format(new Date(row.first62.created)));
     const excluded63=!!(next && row.first63 && next.date<=bangkokDay.format(new Date(row.first63.created)));
     const excluded64=!!(next && row.first64 && next.date<=bangkokDay.format(new Date(row.first64.created)));
-    return {...row,excluded,firstExcluded,excluded62,excluded63,excluded64,actual:!excluded && next?.source==='glo'?next:null};
+    const evaluation65=row.first65?scoreFrozen(row.first65,next):null;
+    return {...row,evaluation65,excluded,firstExcluded,excluded62,excluded63,excluded64,actual:!excluded && next?.source==='glo'?next:null};
   });
   return JSON.stringify({...state,records,journalError,trees,treeStatus,firstStatus});
 }

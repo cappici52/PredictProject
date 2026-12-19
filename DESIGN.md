@@ -69,3 +69,5 @@ User-provided single-digit formulas live in a separate panel after the existing 
 
 ## Data honesty
 Real data only; source per draw. Show available coverage for each year window from 1 through 20, latest saved draw, last successful GLO check and failed refresh state. Missing data is never fabricated. Manual inputs are calculation context, not confirmed results. Short windows below 60 draws still rank by frequency (smoothed for six digits), with an explicit no-validation message. Top 10 means the model's ranking, not a claim that those numbers have proven higher odds. If uniform is selected, explicitly describe the tied scores and numerical display order. Distinguish exact six-digit primary hits, Top 10 hits and digit-position accuracy; compare formulas using per-digit log loss on held-out dates.
+
+V6.5 keeps the first ten picks visible. Expand the next ranks in groups of ten, compare early and late ranks, or inspect adjacent half-lives without changing the forecast.

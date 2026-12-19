@@ -7,7 +7,7 @@ const number=n=>String(n).padStart(6,'0');
 const places=['แสน','หมื่น','พัน','ร้อย','สิบ','หน่วย'];
 
 export function Agreement({report,top}) {
-  const models=Object.entries(report.variants).filter(([,v])=>v.top.length);
+  const models=Object.entries(report.variants).filter(([id,v])=>id!=='v65'&&v.top.length);
   return <details className="comparison"><summary>ดูสูตรที่จัดเลขเดียวกันไว้ใน Top 10</summary>
     <p>แต่ละสูตรใช้ข้อมูลร่วมกัน จำนวนสูตรที่เห็นตรงกันจึงไม่ใช่โอกาสถูก</p>
     {top.map(({number:n})=>{
