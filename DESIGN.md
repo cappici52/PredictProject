@@ -5,6 +5,8 @@ description: A personal Thai lottery statistics workbench in a retro pixel style
 
 # Design System
 
+V4 leads with two yellow primary numbers, compact supporting ranks and a mint cumulative hit chart against a dashed yellow reference. Native selects control the simulation length, chart metric and replay source.
+
 V3 appears before V2. Reuse forecast tables, mint summary controls, yellow primary picks and the paired hit metrics. Keep the evidence verdict above experimental numbers.
 
 The forecast dashboard reuses the mint comparison tables, local horizontal scroll and native disclosures. Yellow outlines distinguish primary picks from the rest of each ranked list. The journal separates recorded forecasts from historical simulation.

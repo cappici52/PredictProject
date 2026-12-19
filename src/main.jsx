@@ -5,6 +5,7 @@ import { SIX_MODEL_NAMES, SIX_MODEL_DESCRIPTIONS } from './six-engine.mjs';
 import FolkFormulas from './FolkFormulas.jsx';
 import { Dashboard, Journal } from './Dashboard.jsx';
 import TwoV3 from './TwoV3.jsx';
+import Four, { Horizon } from './Four.jsx';
 import './styles.css';
 
 const dateFormat=new Intl.DateTimeFormat('th-TH',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Bangkok'});
@@ -20,6 +21,7 @@ function Icon({type='spark',...props}) {
 function Clover(){return <svg className="clover" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M6 2h8v4h4V2h8v4h4v8h-6v4h6v8h-4v4h-8v-6h-4v6H6v-4H2v-8h6v-4H2V6h4z"/><path d="M16 12v18" stroke="#547a51" strokeWidth="3"/></svg>;}
 function Panel({children,className='',...props}){return <section className={`panel ${className}`} {...props}>{children}</section>;}
 function App(){
+  const [horizon,setHorizon]=useState(100);
   const params=new URLSearchParams(location.search);
   const [years,setYears]=useState(Number.isInteger(Number(params.get('years'))) && Number(params.get('years'))>=1 && Number(params.get('years'))<=20 ? Number(params.get('years')) : 5);
   const [selected,setSelected]=useState(/^\d{2}$/.test(params.get('number') || '') ? params.get('number') : '00');
@@ -52,7 +54,8 @@ function App(){
     const current=new Worker(new URL('./analysis.worker.js',import.meta.url),{type:'module'});worker.current=current;
     current.onmessage=({data:message})=>{setBusy(false);if(message.error)setCalcError(message.error);else setResult({...message.result,manual:!draws.some(d=>d.date===asOf && d.first===first && d.last2===last2)});current.terminate();};
     current.onerror=()=>{setBusy(false);setCalcError('คำนวณไม่สำเร็จ กรุณาลองอีกครั้ง');current.terminate();};
-    current.postMessage({draws:training,context:{date:asOf,first,last2},years:Number(years)});
+    const archive=windowDraws(draws,20,new Date(asOf+'T12:00:00+07:00'));
+    current.postMessage({draws:training,context:{date:asOf,first,last2},years:Number(years),archive,horizon});
   }
   function useLatest(){if(!latest)return;invalidate();setFirst(latest.first);setLast2(latest.last2);setAsOf(latest.date);setErrors({});}
   function exportCsv(){const csv='\uFEFFวันที่,รางวัลที่หนึ่ง,เลขท้ายสองตัว,แหล่งข้อมูล\n'+filtered.map(d=>`${d.date},="${d.first}",="${d.last2}",${d.source==='glo'?'GLO':'คลังข้อมูลเสริม'}`).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download=`lucky-pixel-${years}years.csv`;link.click();URL.revokeObjectURL(url);}
@@ -68,6 +71,7 @@ function App(){
   </div><aside className="side-column"><Panel className="latest-panel"><div className="panel-heading"><h2><Icon type="trophy"/>ผลสลากล่าสุดในคลัง</h2><span className="source-tag">{latest?.source==='glo'?'GLO':'ข้อมูลเสริม'}</span></div><p className="draw-date">งวดวันที่ {dateLabel(latest?.date)}</p><div className="prizes"><div><span>รางวัลที่ 1</span><strong className="first-prize">{latest?.first || '------'}</strong></div><div><span>เลขท้าย 2 ตัว</span><strong className="last-prize">{latest?.last2 || '--'}</strong></div></div><div className="source-foot"><span className="status-dot"/>แหล่งทางการ: สำนักงานสลากกินแบ่งรัฐบาล</div><p className="last-checked">ตรวจสำเร็จ {dateLabel(data?.lastSuccess)} {data?.lastSuccess?timeFormat.format(new Date(data.lastSuccess)):''} น. · ตรวจทุก 2 นาทีขณะเซิร์ฟเวอร์เปิด</p></Panel>
   <Panel className="history-panel" aria-label={`ประวัติเลข ${selected}`}><h2><Icon type="search"/>เจาะดูเลขที่คุณเลือก</h2><div className="selection-info"><strong className="selected-number">{selected}</strong><div><span>เคยออก <b>{selectedCount} ครั้ง</b></span><span>จากทั้งหมด {filtered.length} งวด</span><strong>{filtered.length?(selectedCount/filtered.length*100).toFixed(2):'0.00'}% <small>ของงวดในช่วงนี้</small></strong></div></div><div className="history-heading"><h3>วันที่เคยออก</h3><span>ย้อนหลัง {years} ปี</span></div><div className="history-list" tabIndex="0" aria-label="รายการวันที่เคยออก เลื่อนเพื่อดูเพิ่มเติม">{selectedRows.length ? selectedRows.map((row,index)=><div className="history-row" key={row.date}><span className="history-index">{two(index+1)}</span><time dateTime={row.date}>{dateLabel(row.date)}</time><a href={row.sourceUrl} target="_blank" rel="noreferrer" title="เปิดแหล่งข้อมูล">{row.source==='glo'?'GLO ↗':'ข้อมูลเสริม ↗'}</a></div>) : <p className="empty">ยังไม่พบเลขนี้ในข้อมูลช่วงที่เลือก<br/><span>ลองเลือก 10 ปี หรือ 20 ปี</span></p>}</div><p className="history-note">ความถี่ในอดีตไม่ใช่โอกาสถูกรางวัลในงวดหน้า</p></Panel></aside></div>
   <Panel id="calculate" className="calculation"><div className="panel-heading"><div><h2><Icon type="calc"/>คำนวณจากสถิติ</h2><p>ใช้สูตรคำนวณที่ให้ผลซ้ำได้ พร้อมเหตุผลและผลทดสอบย้อนหลัง</p></div><span className="formula-label">ไม่มีการสุ่มเลข <span aria-hidden="true">✦</span></span></div><form onSubmit={calculate} noValidate><div className="form-intro"><span>เริ่มจากผลของงวดก่อนหน้า</span><button type="button" className="text-button" onClick={useLatest} disabled={!latest}>ใช้ผลล่าสุด <Icon type="arrow"/></button></div><div className="form-grid"><div className="field"><label htmlFor="previous-first">รางวัลที่ 1 <small>(6 หลัก)</small></label><input id="previous-first" ref={firstRef} value={first} inputMode="numeric" maxLength={6} placeholder="เช่น 011781" aria-invalid={!!errors.first} aria-describedby="first-error" onChange={e=>{setFirst(e.target.value);invalidate();}}/><span id="first-error" className="field-error">{errors.first || ''}</span></div><div className="field"><label htmlFor="previous-last">เลขท้าย 2 ตัว</label><input id="previous-last" ref={lastRef} value={last2} inputMode="numeric" maxLength={2} placeholder="เช่น 04" aria-invalid={!!errors.last2} aria-describedby="last-error" onChange={e=>{setLast2(e.target.value);invalidate();}}/><span id="last-error" className="field-error">{errors.last2 || ''}</span></div><div className="field"><label htmlFor="context-date">วันที่งวดก่อนหน้า</label><input id="context-date" ref={dateRef} type="date" value={asOf} max={today()} aria-invalid={!!errors.asOf} aria-describedby="date-error" onChange={e=>{setAsOf(e.target.value);invalidate();}}/><span id="date-error" className="field-error">{errors.asOf || ''}</span></div><button className="calculate-button" type="submit" disabled={busy || !draws.length}><Icon type="spark"/>{busy?'กำลังทดสอบสูตร…':'วิเคราะห์เลขงวดถัดไป'}<Icon type="arrow"/></button></div></form><div className="calculation-note"><Icon type="clock"/><span>ใช้ข้อมูลย้อนหลัง {years} ปี ถึงวันที่งวดที่ระบุเท่านั้น · กรอกงวดเก่าได้โดยไม่ใช้ผลในอนาคต</span></div>
+  <Horizon value={horizon} onChange={n=>{invalidate();setHorizon(n);}}/>
   <div role="status" aria-live="polite">{busy?<div className="analysis-pending">กำลังคำนวณอันดับ และทดสอบสูตรตามจำนวนข้อมูลที่เลือก…</div>:null}{calcError?<p className="error-message">{calcError}</p>:null}</div>
   {result?<Results result={result}/>:!busy?<div className="ready-state"><span className="ready-spark" aria-hidden="true">✧</span><div><strong>ให้ตัวเลขมีที่มา</strong><p>วิเคราะห์เลข 2 ตัว 2 ชุด และเลข 6 ตัว 1 ชุด พร้อม Top 10 ของทั้งสองประเภทและเหตุผลประกอบ</p></div><span className="ready-blocks" aria-hidden="true">▂ ▄ ▆ █</span></div>:null}
   </Panel>
@@ -117,6 +121,7 @@ function Results({result}){
   const displayedSix=alternative?.topTen || result.sixTopTen;
   const displayedSixModel=alternative?.model || result.sixModel;
   return <div className="results">
+    <Four report={result.v4} context={result.context} manual={result.manual} dateLabel={dateLabel}/>
     <TwoV3 report={result.v3} context={result.context} manual={result.manual} dateLabel={dateLabel}/>
     <h3 className="validation-heading">V2 · เลือกสูตรใหม่ทุกงวด</h3>
     <Dashboard report={result.forecast} dateLabel={dateLabel}/>

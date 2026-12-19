@@ -44,7 +44,7 @@ function ordered(table) {
   return Math.max(...table)-Math.min(...table)<1e-12 ? [] : rank(table).slice(0,10);
 }
 
-export function analyzeTwo(draws,context=draws.at(-1)) {
+export function analyzeTwo(draws,context=draws.at(-1),observe=null) {
   const n=draws.length;
   if(n<60) return null;
   const start=Math.floor(.75*n), total=n-start;
@@ -73,6 +73,7 @@ export function analyzeTwo(draws,context=draws.at(-1)) {
       const sum=raw.reduce((a,b)=>a+b,0);
       const shares=Object.fromEntries(components.map((id,j)=>[id,raw[j]/sum]));
       tables.mixed=zeros(100).map((_,d)=>components.reduce((s,id)=>s+shares[id]*tables[id][d],0));
+      observe?.(i,tables.mixed);
       if(i===n) {
         const correction=ids.length*2*20;
         for(const row of stats) {

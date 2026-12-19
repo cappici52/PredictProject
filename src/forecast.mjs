@@ -12,7 +12,7 @@ function average(tables, weights) {
     tables.reduce((sum,table,i)=>sum+table[p][d]*weights[i],0)/total));
 }
 
-function windowsOf(train, date, years) {
+export function windowsOf(train, date, years) {
   const spans = [...new Set([1,3,5,10,20,years])].filter(y=>y<=years).sort((a,b)=>a-b);
   const windows = [];
   for (const years of spans) {
@@ -23,7 +23,7 @@ function windowsOf(train, date, years) {
   return windows;
 }
 
-function distributions(train, previous, windows, six, losses) {
+export function distributions(train, previous, windows, six, losses) {
   const base = six ? Object.keys(SIX_MODEL_NAMES) : ['uniform',...Object.keys(MODEL_NAMES)];
   const tables = {};
   for (const id of base) {

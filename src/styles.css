@@ -39,3 +39,18 @@ main{max-width:1390px;margin:auto;padding:0 34px}.intro{display:flex;justify-con
 .forecast .table-scroll{max-width:100%;overscroll-behavior-x:contain}
 .forecast summary{min-height:44px}
 @media(max-width:540px){.forecast p,.forecast .comparison p,.forecast table{font-size:12px}.pick-line span{font-size:14px;padding:6px}}
+
+.v4-config,.v4-axis{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+.v4-config{margin:16px 0;padding:12px 0;border-block:1px solid var(--line)}
+.v4-config .year-picker,.v4 .year-picker{flex-direction:row;align-items:center;font-size:13px;flex-wrap:wrap}
+.v4 .year-picker select{max-width:100%}
+.v4 h4{margin:24px 0 8px}
+.v4-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.v4-picks article{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--line);padding:16px;color:var(--muted);font-size:13px}
+.v4-picks strong{color:var(--yellow);font:700 42px var(--mono)}
+.v4-chart{margin:20px 0;padding:16px;background:var(--bg);border:1px solid var(--line)}
+.v4-chart b{color:var(--mint)}
+.v4-chart svg{width:100%;display:block;height:150px}
+.v4 .comparison .table-scroll{max-height:390px;margin-top:10px}
+.v4 .comparison thead th{position:sticky;top:0;background:var(--surface)}
+@media(max-width:540px){.v4-picks article{padding:10px;gap:6px;font-size:11px}.v4-chart{padding:10px}.v4-chart svg{height:115px}.v4-config .year-picker{flex-shrink:1}}
