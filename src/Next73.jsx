@@ -4,7 +4,7 @@ import {firstNames} from './first-prize.mjs';
 import {matches} from './bias71.mjs';
 import {rivals} from './lag72.mjs';
 import './next73.css';
-import {Audit74} from './Audit74.jsx';
+const Audit74=React.lazy(()=>import('./Audit74.jsx').then(m=>({default:m.Audit74})));
 import {Joint75} from './Joint75.jsx';
 const Research76=React.lazy(()=>import('./Research76.jsx').then(m=>({default:m.Research76})));
 const Evidence77=React.lazy(()=>import('./Evidence77.jsx').then(m=>({default:m.Evidence77})));
@@ -12,12 +12,15 @@ import {Studio78} from './Studio78.jsx';
 import {track79} from './tracker79.mjs';
 import './tracker79.css';
 const Tracker79=React.lazy(()=>import('./Tracker79.jsx').then(m=>({default:m.Tracker79})));
+const Digits81=React.lazy(()=>import('./Digits81.jsx'));
+const Signal83=React.lazy(()=>import('./Signal83.jsx'));
 
 const places=['แสน','หมื่น','พัน','ร้อย','สิบ','หน่วย'];
 const percent=x=>(100*x).toFixed(2)+'%';
 
 export function Next73({data,dateLabel}){
   const [tab,open]=useState('next');
+  const [signal,showSignal]=useState(false);
   const [legacy,select]=useState('76');
   if(!data)return null;
   const source=latestSource(data);
@@ -26,8 +29,16 @@ export function Next73({data,dateLabel}){
   const previous=data.draws.at(-1)?.first;
   return <>
     {!!alerts.length&&<div className="alert79" role="status">มี {alerts.length} สูตรผ่านเกณฑ์ Top 10 จากผลล่วงหน้าแล้ว ยังไม่ยืนยันโอกาสงวดถัดไป <button onClick={()=>open('tracker')}>ดูผลทดสอบ</button></div>}
-    <div className="tabs78">{Object.entries({next:'งวดถัดไป',compare:'เทียบสูตร',tracker:'ติดตามผล',evidence:'หลักฐาน',legacy:'สูตรเดิม'}).map(([k,title])=>
+    <div className="tabs78">{Object.entries({next:'งวดถัดไป',digits:'รายหลัก',compare:'เทียบสูตร',tracker:'ติดตามผล',evidence:'หลักฐาน',legacy:'สูตรเดิม'}).map(([k,title])=>
       <button key={k} aria-pressed={tab===k} onClick={()=>open(k)}>{title}</button>)}</div>
+    {tab==='digits'&&source&&<React.Suspense fallback={<p>กำลังเปิดผลรายหลัก…</p>}>
+      <div className="bar78"><div>
+        <button aria-pressed={!signal} onClick={()=>showSignal(false)}>สถิติรายหลัก</button>
+        <button aria-pressed={signal} onClick={()=>showSignal(true)}>V8.3 · ตรวจสัญญาณ</button>
+      </div></div>
+      {signal?<Signal83 report={data.records.find(r=>r.after===data.draws.at(-1).date)?.first83}
+        models={models} dateLabel={dateLabel}/>:<Digits81 data={data} dateLabel={dateLabel}/>}
+    </React.Suspense>}
     {tab==='tracker'&&<React.Suspense fallback={<p>กำลังโหลดการติดตามผล…</p>}><Tracker79 models={models} dateLabel={dateLabel}/></React.Suspense>}
     {!source&&tab!=='tracker'&&<p role="status">{data.journalError||!data.integrity?.ok?'พักการวิเคราะห์จนกว่าจะตรวจสอบประวัติสำเร็จ':'รอข้อมูลทั้ง 7 สูตรสำหรับงวดล่าสุด'}</p>}
     {source&&['next','compare'].includes(tab)&&<Studio78 key={source.after} data={data} dateLabel={dateLabel} report={tab==='compare'} open={open}/>}
@@ -41,7 +52,7 @@ export function Next73({data,dateLabel}){
       {legacy==='76'&&<React.Suspense fallback={<p>กำลังโหลด V7.6…</p>}><Research76 data={data} dateLabel={dateLabel}/></React.Suspense>}
       {legacy==='75'&&<Joint75 data={data} dateLabel={dateLabel}/>}
       {legacy==='73'&&<Forecast key={[source.after,source.created,previous].join('/')} source={source} previous={previous} date={dateLabel(source.after)}/>}
-      {legacy==='74'&&<Audit74 data={data} source={source} dateLabel={dateLabel}/>}
+      {legacy==='74'&&<React.Suspense fallback={<p>กำลังโหลด V7.4…</p>}><Audit74 data={data} source={source} dateLabel={dateLabel}/></React.Suspense>}
     </>}
   </>;
 }

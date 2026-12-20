@@ -18,6 +18,7 @@ Object.assign(firstNames,{lagPairs:'เลขคู่งวดก่อน · 1
 Object.assign(firstNames,{dynamic:'ครึ่งชีวิตอัตโนมัติ',byDigit:'ครึ่งชีวิตแยกรายหลัก',hybrid:'สูตรผสม 40/35/25',v65:'V6.5 · เลือกจากอันดับและ Log loss'});
 firstNames.multiScale='V6.6 · ผสม 3 ระยะ';
 firstNames.v67='V6.7 · แชมป์รายหลัก';
+firstNames.v82='V8.2 · ลดอิทธิพลงวดล่าสุด';
 firstNames.champion80='V8.0 · แชมป์สม่ำเสมอ';
 firstNames.v80='V8.0 · Champion Fusion';
 firstNames.v68='V6.8 · ผสมปรับน้ำหนัก 5 สูตร';

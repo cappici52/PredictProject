@@ -1,0 +1,13 @@
+.digits81 h3{font-size:17px;color:var(--text);margin:24px 0 0}
+.legend81{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.plot81{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}
+.plot81 button{display:grid;justify-items:center;gap:4px;font:inherit;padding:10px 0}
+.plot81 b,.plot81 small{font-family:var(--mono)}
+.plot81 span{width:100%;height:120px;position:relative}
+.plot81 i{position:absolute;bottom:0;left:24%;width:52%;background:repeating-linear-gradient(to top,var(--mint) 0 7px,#89ae7e 7px 9px)}
+.plot81 em{width:100%;position:absolute;left:0;border-bottom:2px dashed var(--yellow)}
+.plot81 [aria-pressed=true] i{background:repeating-linear-gradient(to top,#244632 0 7px,#376342 7px 9px)}
+.plot81 [aria-pressed=true] em{border-color:#8b531c}
+.win81{color:var(--mint);background:#263c32;font-weight:bold}
+.digits81 .n73-info b{color:var(--mint);font:700 18px var(--mono)}
+@media(max-width:580px){.plot81{gap:2px}.plot81 button{font-size:12px}.plot81 span{height:88px}.plot81 small{font-size:10px}.digits81.next73{padding:10px}}

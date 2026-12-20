@@ -7,7 +7,7 @@ const families={chain:'หลักติดกัน',frequency:'ความ�
 const label=({id,version})=>{
   const [,method,skip]=id.match(/^([a-z]+)(\d*)$/);
   if(version==='75')return 'V7.5 · '+families[method]+' เว้น '+(skip||1);
-  return (['74','67','80'].includes(version)?'':'V7.'+version[1]+' · ')+firstNames[id];
+  return (['74','67','80','82'].includes(version)?'':'V7.'+version[1]+' · ')+firstNames[id];
 };
 const baht=n=>n.toLocaleString('en-US')+' ฿';
 const ratio=x=>x>15?'มากกว่า 3 ล้าน':Math.exp(x).toFixed(3);

@@ -1,5 +1,6 @@
 const families={
   67:['v67'],
+  82:['v82'],
   80:['champion80','v80'],
   74:['v73','v74'],
   75:['chain','frequency','repeat','transition'].flatMap(id=>['','3','5','10'].map(k=>id+k)),

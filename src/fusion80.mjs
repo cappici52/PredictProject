@@ -1,5 +1,6 @@
 import {ranked} from './first-prize.mjs';
 import {select75} from './joint75.mjs';
+import {diagnostics81} from './diagnostics81.mjs';
 
 export const windows80=[24,48,96,192];
 export const inputs80=['v67','v74','stack78'];
@@ -43,6 +44,7 @@ export function create80(draws){
   const histories=six(()=>new Map()),results=[...inputs80,'champion80','v80'].map(id=>
     ({id,loss:0,hits:0,spreadHits:0,blocks:[0,0,0],correct:0}));
   const sizes=[0,0,0],n=draws.length-70;
+  const audit=diagnostics81();
   let cursor=70;
   function predict(pool,v74,stack78){
     const groups={...pool,v74,stack78};
@@ -71,6 +73,7 @@ export function create80(draws){
     sizes[part]++;
     for(const s of results){
       const g=pred[s.id]??pred.groups[s.id];
+      audit.observe(s.id,g,actual,draws[i-1].first,draws[i].date);
       const loss=mean(g.map((row,p)=>-Math.log(row[actual[p]])));
       const {top,spread}=picks80(g);
       s.loss+=loss/n;
@@ -102,7 +105,11 @@ export function create80(draws){
       models,choices:forecast.choices,weights:forecast.weights,
       audit:{n,sizes,from:draws[70].date,results:results.map(s=>({...s,blocks:s.blocks.map((x,i)=>x/sizes[i])}))}};
   }
-  return {step,finish,predict};
+  function diagnostics(){
+    if(cursor!==draws.length)throw Error('Incomplete V8.1 replay');
+    return audit.report(draws[70].date,draws.at(-1).date);
+  }
+  return {step,finish,predict,diagnostics};
 }
 
 function picks80(groups){

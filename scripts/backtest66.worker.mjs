@@ -15,6 +15,7 @@ import {snapshot76} from '../src/research76.mjs';
 import {load76} from './load76.mjs';
 import {snapshot78} from './model78.mjs';
 import {create80} from '../src/fusion80.mjs';
+import {create82} from '../src/lag82.mjs';
 
 const {draws,trees}=workerData;
 const first75=workerData.needs75?snapshot75(draws):undefined;
@@ -30,15 +31,22 @@ if(workerData.needs78||workerData.needs80){
   catch(error){console.error('V7.8 unavailable:',error.message);}
 }
 const fusion=workerData.needs80&&first78?create80(draws):null;
-if(workerData.onlyRecent&&!fusion){
+const lag82=workerData.needs82?create82(draws):null;
+if(workerData.onlyRecent&&!fusion&&!lag82){
   parentPort.postMessage({first75,first76,first78});
 }else{
 const {report,first74}=draws.length>=72&&trees?.[draws.at(-1).date]
-  ?audit74(draws,trees,true,(i,pool,v74)=>fusion?.step(i,pool,v74,stack.get(i)))
+  ?audit74(draws,trees,true,(i,pool,v74)=>{
+    fusion?.step(i,pool,v74,stack.get(i));
+    lag82?.step(i,pool.v67);
+  })
   :{report:analyzeFirst(draws,draws.at(-1),trees,true)};
 if(fusion&&first74)first80=fusion.finish(report,first74,first78);
 parentPort.postMessage(report?{
   first74,first75,first76,first78,first80,
+  first81:first80?fusion.diagnostics():undefined,
+  first82:first74?lag82?.finish(report.variants.v67.groups):undefined,
+  first83:first74?lag82?.diagnostics():undefined,
   first64:journalSnapshot(report),first65:frozenForecast(report),first66:snapshot66(report),first67:snapshot67(report),first68:snapshot68(report),first69:snapshot69(report),first70:snapshot70(report),first71:snapshot71(report),first72:snapshot72(report)
 }:{});
 }

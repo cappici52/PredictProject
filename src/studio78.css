@@ -1,3 +1,23 @@
+.home78.quickHome{max-width:760px;margin-inline:auto;padding-bottom:24px}
+.quickHome .intro{margin-top:clamp(0px,4vh,48px)}
+.quickHome .status-strip{background:none;border:0;border-top:1px solid var(--line);padding:14px 0;margin-top:22px}
+.quickPick{text-align:center}
+.quickPick .paper78{gap:clamp(14px,3vw,28px);padding:clamp(16px,4vw,32px)}
+.quickNumber{font-weight:600;font-size:clamp(16px,2vw,21px)}
+.quickNumber strong{display:block;user-select:all;color:#17252b;font:700 clamp(44px,14vw,116px)/1.24 var(--mono);letter-spacing:.065em;text-indent:.065em;text-shadow:0 4px #dfbf68}
+.quickPick .stub78 button{background:#17252b;color:#fff6d4;border:0;padding:9px 18px;font:600 15px var(--sans);cursor:pointer}
+.quickPick .stub78 button:hover{background:#32493e}
+.quickPick p{color:var(--muted);font-size:14px;margin:18px 0}
+.quickPick summary,.quickPick a{display:inline-block;color:var(--mint);padding:10px 18px;font:500 15px var(--sans);cursor:pointer;text-decoration:none}
+.quickPick summary{border:1px solid var(--line);background:var(--surface);min-width:158px;color:var(--text)}
+.quickPick summary::after{content:' ＋';color:var(--mint)}
+.quickPick details[open] summary::after{content:' −'}
+.quickPick a:hover,.quickPick summary:hover{color:var(--yellow)}
+.quickPick ol{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,auto);grid-auto-flow:column;padding:0;gap:6px;margin:16px auto;max-width:480px}
+.quickPick li{display:flex;align-items:center;justify-content:space-evenly;background:var(--surface);padding:10px 4px;font:700 clamp(16px,5vw,22px) var(--mono)}
+.quickPick li:first-child{color:var(--mint);box-shadow:inset 3px 0 var(--mint)}
+.quickPick small{color:var(--muted);font-size:12px}
+@media(max-width:600px){.quickHome .intro{margin-top:0}.quickPick .paper78 b{font-size:12px}.quickPick .print78{gap:6px}}
 .home78 .intro{min-height:124px;padding:16px 0}
 .home78 .intro p{margin-top:2px}
 .home78 .status-strip{margin-bottom:12px}
@@ -50,7 +70,7 @@
 @media(max-width:600px){
  .home78 .intro{min-height:90px}
  .home78 .intro p{font-size:12px}
- .tabs78{gap:0;justify-content:space-between}
+ .home78 .tabs78{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
  .tabs78 button{font-size:13px;padding:10px 2px}
  .bar78 label,.bar78>div{width:100%;display:flex;align-items:center;white-space:nowrap}
  .bar78 button,.bar78 select{font-size:13px;flex:1;min-width:0;padding:7px}

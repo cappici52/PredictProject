@@ -15,7 +15,7 @@ function replay(d){
   const f=create80(d);
   const {report,first74}=audit74(d,{},true,(i,pool,v74)=>f.step(i,pool,v74,fixed));
   const first80=f.finish(report,first74,{models:{stack78:{groups:fixed}}});
-  return {first67:snapshot67(report),first80};
+  return {first67:snapshot67(report),first80,first81:f.diagnostics()};
 }
 
 test('V8.0 uses only complete windows and penalizes inconsistent log loss',()=>{
@@ -35,6 +35,16 @@ test('V8.0 includes non-adjacent relationships and preserves row sums',()=>{
 test('V8.0 replay scores the same prior forecast and keeps V6.7 separate',()=>{
   const prior=replay(draws.slice(0,-1)),next=draws.at(-1),current=replay(draws);
   const {first67,first80}=prior;
+  assert.equal(prior.first81.from,draws[70].date);
+  assert.equal(prior.first81.to,draws.at(-2).date);
+  assert.equal(prior.first81.models.length,5);
+  for(const m of prior.first81.models){
+    const baseline=first80.audit.results.find(r=>r.id===m.id);
+    assert.equal(m.n,first80.audit.n);
+    assert.equal(m.overlap.reduce((s,x)=>s+x,0),m.n);
+    assert.equal(m.digits.reduce((s,d)=>s+d.one,0),baseline.correct);
+    assert.ok(Math.abs(m.digits.reduce((s,d)=>s+d.loss/6,0)-baseline.loss)<1e-10);
+  }
   assert.equal(first80.choices.length,6);
   assert.equal(first80.audit.n,26);
   assert.ok(first80.weights.every(w=>w.length===3&&Math.abs(w.reduce((a,b)=>a+b,0)-1)<1e-12));

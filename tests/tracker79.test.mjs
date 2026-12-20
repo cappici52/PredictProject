@@ -15,8 +15,8 @@ const draws=[{date:after},{date,first:actual,source:'glo'}];
 const data={records:[row,row],draws,integrity:{ok:true}};
 const model=d=>track79(d).find(m=>m.id==='auto78');
 
-test('34 models, duplicate suppression, leading zeros and exact paper accounting',()=>{
-  assert.equal(track79(data).length,34);
+test('35 models, duplicate suppression, leading zeros and exact paper accounting',()=>{
+  assert.equal(track79(data).length,35);
   assert.equal(model(data).n,1);
   assert.equal(model(data).hits,1);
   assert.deepEqual(simulate79(model(data),10),{cost:800,gross:6000000,net:5999200,hits:1});
@@ -41,7 +41,7 @@ test('only on-time, verified, complete forecasts against immediately following G
 test('sequential evidence has mean one under uniform and keeps historical crossings',()=>{
   const p=1e-5;
   assert.ok(Math.abs(p*Math.exp(evidence79(1,1))+(1-p)*Math.exp(evidence79(1,0))-1)<1e-12);
-  assert.equal(limit79,680);
+  assert.equal(limit79,700);
   assert.equal(model(data).firstSignal,date);
   assert.equal(model({...data,draws:draws.slice(0,1)}).firstSignal,null);
   assert.ok(evidence79(100,0)<0);

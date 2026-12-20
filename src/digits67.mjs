@@ -7,11 +7,11 @@ const leader=row=>row.indexOf(Math.max(...row));
 const order=(a,b)=>b.correct/b.n-a.correct/a.n || a.loss-b.loss || a.id.localeCompare(b.id);
 
 // Upper tail P(X >= hits) under independent uniform digits, in log space.
-export function binomialTail(n,hits) {
+export function binomialTail(n,hits,p=.1) {
   if(!hits) return 1;
-  let log=n*Math.log(.9),tail=0;
+  let log=n*Math.log(1-p),tail=0;
   for(let k=1;k<=n;k++) {
-    log+=Math.log((n-k+1)/(9*k));
+    log+=Math.log((n-k+1)/(((1-p)/p)*k));
     if(k>=hits) tail+=Math.exp(log);
   }
   return Math.min(1,tail);
