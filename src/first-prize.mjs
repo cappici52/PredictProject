@@ -18,9 +18,17 @@ Object.assign(firstNames,{lagPairs:'เลขคู่งวดก่อน · 1
 Object.assign(firstNames,{dynamic:'ครึ่งชีวิตอัตโนมัติ',byDigit:'ครึ่งชีวิตแยกรายหลัก',hybrid:'สูตรผสม 40/35/25',v65:'V6.5 · เลือกจากอันดับและ Log loss'});
 firstNames.multiScale='V6.6 · ผสม 3 ระยะ';
 firstNames.v67='V6.7 · แชมป์รายหลัก';
+firstNames.champion80='V8.0 · แชมป์สม่ำเสมอ';
+firstNames.v80='V8.0 · Champion Fusion';
 firstNames.v68='V6.8 · ผสมปรับน้ำหนัก 5 สูตร';
 Object.assign(firstNames,{stable67:'V6.7 Enhanced · เน้นความสม่ำเสมอ',light69:'V6.9 · ผสมสามสูตร',v69:'V6.9 · เลือกรายหลัก'});
 firstNames.v70='V7.0 · เฉลี่ยแบบเบย์';
+firstNames.v73='V7.3 · รวม 7 สูตร';
+firstNames.v74='V7.4 · ปรับน้ำหนักตามผลรายหลัก';
+Object.assign(firstNames,{auto78:'เลือกสูตรอัตโนมัติ',stack78:'ผสมหลายโมเดล',window78:'เลือกช่วงย้อนหลัง',
+  genetic78:'ค้นหาน้ำหนักแบบพันธุกรรม',bayes78:'ค้นหาพารามิเตอร์แบบเบย์',neural78:'โครงข่ายประสาท',select78:'คัดตัวแปร'});
+Object.assign(firstNames,{forest76:'Random Forest',boost76:'XGBoost',markov76:'Markov 2 ขั้น',
+  bayes76:'เบย์รายหลัก',pattern76:'เทียบงวดคล้ายกัน',anomaly76:'ความถี่ผิดปกติ'});
 firstNames.v71='V7.1 · เว้นงวดล่าสุดและแบ่งช่วงไม่ซ้ำ';
 Object.assign(firstNames,{v72:'V7.2 · เบย์เว้นหนึ่งงวด',digit72:'V7.2 · เว้นแยกรายหลัก',mix72:'V7.2 · ผสมห้าช่วง'});
 const normalize=row=>{
@@ -31,7 +39,7 @@ const order=(a,b)=>b.log-a.log || a.number.localeCompare(b.number);
 const digits=Array.from({length:10},(_,i)=>i);
 
 // Keep only the best prefixes because every prefix has the same suffix choices.
-function ranked(groups,limit=10) {
+export function ranked(groups,limit=10) {
   if(groups.every(g=>Math.max(...g)-Math.min(...g)<1e-12)) return [];
   let best=[{number:'',score:1,log:0}];
   for(const g of groups) {
@@ -65,7 +73,7 @@ function describe(groups) {
   return {positions:marginals(groups),groups,top:ranked(groups)};
 }
 
-export function analyzeFirst(draws,context=draws.at(-1),trees={},track=false) {
+export function analyzeFirst(draws,context=draws.at(-1),trees={},track=false,onForecast) {
   if(draws.length<61) return null;
   const stats={}, total=draws.length-60,history=[],ablation={};
   const select=createSelector();
@@ -99,6 +107,7 @@ export function analyzeFirst(draws,context=draws.at(-1),trees={},track=false) {
     tables.v71=independent71(train).groups;
     const prediction72=lag.predict();
     if(prediction72)Object.assign(tables,prediction72.tables);
+    if(prediction72)onForecast?.(i,tables,pool);
     const sets=lists68(pred.rows,ranked(pred.rows,100));
     const record={date:draws[i].date,actual,recency,primary:{},pools:{},ranks:{},picks:picks.map(t=>t.id)};
     record.choices67=choices;

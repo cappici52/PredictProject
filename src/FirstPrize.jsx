@@ -82,7 +82,7 @@ export function FirstPrize({result,dateLabel,rejectedCache}) {
   const row=r.results.find(t=>t.id===choice);
   const base=r.results.find(t=>t.id==='uniform');
   return <section className="forecast prize">
-    <div className="results-title"><h3>รางวัลที่หนึ่ง · งวดถัดจาก {dateLabel(result.context.date)}</h3><span>V7.2</span></div>
+    <div className="results-title"><h3>รางวัลที่หนึ่ง · งวดถัดจาก {dateLabel(result.context.date)}</h3><span>V7.2.1</span></div>
     <div className="rank-controls" role="group" aria-label="รูปแบบการดูผล">
       <button className="alternative-button" aria-pressed={!research} onClick={()=>setResearch(false)}>ทั่วไป</button>
       <button className="alternative-button" aria-pressed={research} onClick={()=>setResearch(true)}>วิจัย · ดูอันดับครบล้านชุด</button>
@@ -118,6 +118,7 @@ export function FirstPrize({result,dateLabel,rejectedCache}) {
     </>}
     {!top.length&&<p>ทุกเลขมีน้ำหนักเท่ากัน จึงยังไม่มีอันดับสำหรับงวดถัดไป</p>}
     {!varied&&<Recency report={r} id={choice}/>}
+    {research&&<>
     <Lag72 report={r} dateLabel={dateLabel} choice={choice} choose={id=>{setChoice(id);setSpread(false);}}/>
     <Bias71 report={r} previous={result.context.first} choose={(id,mode)=>{setChoice(id);setSpread(mode);}}/>
     <Research70 report={r} dateLabel={dateLabel} rejectedCache={rejectedCache}/>
@@ -126,7 +127,6 @@ export function FirstPrize({result,dateLabel,rejectedCache}) {
     {locked.includes(choice)&&<Lab69 report={r} id={choice}/>}
     <Championship report={r}/>
     {r.audit&&<Audit66 report={r} dateLabel={dateLabel}/>}
-    {research&&<>
     {top.length>0&&<Million key={choice} report={r} id={choice}/>}
     <Tracker report={r} id={choice} dateLabel={dateLabel}/>
     <Pool key={'pool'+choice} report={r} id={choice} dateLabel={dateLabel}/>

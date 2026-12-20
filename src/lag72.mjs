@@ -111,7 +111,7 @@ export function blind72(records){
     seen.add(e.date);
     return true;
   }).slice(0,24);
-  return {rows,n:valid.length,results:rivals.map(id=>({id,
+  return {rows,valid,n:valid.length,results:rivals.map(id=>({id,
     rank:valid.length?mean(valid.map(r=>r.evaluation72.scores[id].mid)):null,
     ten:valid.filter(r=>r.evaluation72.scores[id].rank<=10).length,
     spread:valid.filter(r=>r.first72.models[id].spread.includes(r.evaluation72.actual)).length

@@ -11,8 +11,12 @@ import { loadTrees } from './scripts/load-trees.mjs';
 import { Worker } from 'node:worker_threads';
 import { scoreFrozen } from './src/recency65.mjs';
 import { audit70 } from './src/research70.mjs';
+import {journalStore} from './scripts/journal-store.mjs';
+import {expenses79} from './scripts/expenses79.mjs';
+import {evaluate75} from './src/joint75.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
+const ledger79=expenses79(resolve(root,'data/expenses79.json'));
 const seed = JSON.parse(await readFile(resolve(root,'data/history.json'),'utf8'));
 let state = { draws:seed.draws, lastSuccess:seed.fetchedAt, lastAttempt:null, error:null, syncing:false };
 let rejectedCache;
@@ -56,30 +60,31 @@ async function prepareTrees() {
     console.error('V5 tree models unavailable:',error.message);
   }
 }
-const journalPath=resolve(root,'data/predictions.json');
+const store=journalStore(resolve(root,'data'));
 let journal=[], journalError=null;
+let restoring=false;
 const bangkokDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'});
 async function loadJournal() {
-  try {
-    const saved=JSON.parse(await readFile(journalPath,'utf8'));
-    if(!Array.isArray(saved)) throw new Error();
-    journal=saved;
-  } catch(error) {
-    if(error.code!=='ENOENT') throw error;
-  }
+  journal=await store.open();
 }
 try { await loadJournal(); } catch { journalError='อ่านประวัติไม่ได้ กรุณาตรวจไฟล์ data/predictions.json'; }
 
 async function recordForecast(latest) {
   try {
-    if(journalError) await loadJournal();
+    if(journalError||!(await store.status()).ok) await loadJournal();
     journalError=null;
     if(latest.date!==state.draws.at(-1)?.date) return;
     const prior=journal.find(row=>row.after===latest.date);
-    if(prior?.first72 || (prior?.first71&&state.draws.length<71)) return;
+    const needs75=state.draws.length>=72&&!prior?.first75;
+    const needs76=state.draws.length>=73&&!prior?.first76;
+    const needs78=state.draws.length>=73&&!prior?.first78;
+    const needs80=state.draws.length>=73&&firstStatus==='ready'&&!prior?.first80;
+    const onlyRecent=!!(prior?.first74 || (prior?.first72&&(state.draws.length<72||firstStatus!=='ready')) ||
+      (prior?.first71&&state.draws.length<71));
+    if(onlyRecent&&!needs75&&!needs76&&!needs78&&!needs80)return;
     const snapshots=await new Promise((resolve,reject)=>{
       const worker=new Worker(new URL('./scripts/backtest66.worker.mjs',import.meta.url),
-        {workerData:{draws:state.draws,trees:firstTrees}});
+        {workerData:{draws:state.draws,trees:firstTrees,onlyRecent,needs75,needs76,needs78,needs80}});
       worker.once('message',resolve);
       worker.once('error',reject);
       worker.once('exit',code=>{if(code) reject(Error('Backtest worker '+code));});
@@ -92,9 +97,17 @@ async function recordForecast(latest) {
     const first69=prior?.first69??snapshots.first69;
     const first70=prior?.first70??snapshots.first70;
     const first71=prior?.first71??snapshots.first71;
-    const first72=snapshots.first72;
+    const first72=prior?.first72??snapshots.first72;
+    const first74=prior?.first74??snapshots.first74;
+    const first75=prior?.first75??snapshots.first75;
+    const first76=prior?.first76??snapshots.first76;
+    const first78=prior?.first78??snapshots.first78;
+    const first80=prior?.first80??snapshots.first80;
     if(prior) {
-      if(first71) await saveJournal(journal.map(row=>row===prior?{...row,first64,first65,first66,first67,first68,first69,first70,first71,first72}:row));
+      if(prior.first72){
+        if(snapshots.first74||snapshots.first75||snapshots.first76||snapshots.first78||snapshots.first80)
+          await saveJournal(journal.map(row=>row===prior?{...row,first74,first75,first76,first78,first80}:row));
+      }else if(first71) await saveJournal(journal.map(row=>row===prior?{...row,first64,first65,first66,first67,first68,first69,first70,first71,first72,first74,first75,first76,first78,first80}:row));
       return;
     }
     const draws=windowDraws(state.draws,20,new Date(latest.date+'T12:00:00+07:00'));
@@ -107,7 +120,7 @@ async function recordForecast(latest) {
     const v5=result && {groups:{...result.groups,v1,v2:report.two.blend,v3:analyzeTwo(draws,latest).top.map(t=>t.number),
       final:v4?.top.map(t=>t.number)??[]},short:result.short,wide:result.wide,
       top2:result.top2,top10:result.top10,count:state.draws.length};
-    const entry={after:latest.date,created:new Date().toISOString(),years:20,count:draws.length,v5,first64,first65,first66,first67,first68,first69,first70,first71,first72,
+    const entry={after:latest.date,created:new Date().toISOString(),years:20,count:draws.length,v5,first64,first65,first66,first67,first68,first69,first70,first71,first72,first74,first75,first76,first78,first80,
       two:snapshot(report.two),six:snapshot(report.six),
       v3:v5?.groups.v3??analyzeTwo(draws,latest).top.map(item=>item.number),
       v4:v4 && {year:v4.year,total:v4.total,numbers:v4.top.map(item=>item.number)}};
@@ -115,12 +128,12 @@ async function recordForecast(latest) {
   } catch { journalError='อ่านหรือบันทึกประวัติไม่ได้ ระบบจะลองใหม่เมื่อเชื่อมต่อ GLO ครั้งถัดไป'; }
 }
 async function saveJournal(next) {
-  await writeFile(journalPath+'.tmp',JSON.stringify(next));
-  await rename(journalPath+'.tmp',journalPath);
+  await store.save(next);
   journal=next;
 }
-function publicData() {
-  const records=journal.map(row=>{
+async function publicData() {
+  const integrity=await store.status().catch(()=>({ok:false,backup:false}));
+  const records=(integrity.ok?journal:[]).map(row=>{
     const next=state.draws.find(d=>d.date>row.after);
     const excluded=!!next && next.date<=bangkokDay.format(new Date(row.created));
     const firstExcluded=!!(next && row.firstV6 && next.date<=bangkokDay.format(new Date(row.firstV6.created)));
@@ -135,12 +148,19 @@ function publicData() {
     const evaluation70=row.first70?scoreFrozen(row.first70,next):null;
     const evaluation71=row.first71?scoreFrozen(row.first71,next):null;
     const evaluation72=row.first72?scoreFrozen(row.first72,next):null;
-    return {...row,evaluation65,evaluation66,evaluation67,evaluation68,evaluation69,evaluation70,evaluation71,evaluation72,excluded,firstExcluded,excluded62,excluded63,excluded64,actual:!excluded && next?.source==='glo'?next:null};
+    const evaluation74=row.first74?scoreFrozen(row.first74,next):null;
+    const evaluation75=evaluate75(row.first75,next);
+    const evaluation76=row.first76?scoreFrozen(row.first76,next):null;
+    const evaluation78=row.first78?scoreFrozen(row.first78,next):null;
+    const evaluation80=row.first80?scoreFrozen(row.first80,next):null;
+    const first75=row.first75&&{...row.first75,models:Object.fromEntries(
+      Object.entries(row.first75.models).map(([id,{top,spread,through}])=>[id,{top,spread,through}]))};
+    return {...row,first75,evaluation65,evaluation66,evaluation67,evaluation68,evaluation69,evaluation70,evaluation71,evaluation72,evaluation74,evaluation75,evaluation76,evaluation78,evaluation80,excluded,firstExcluded,excluded62,excluded63,excluded64,actual:!excluded && next?.source==='glo'?next:null};
   });
-  return JSON.stringify({...state,rejectedCache,records,journalError,trees,treeStatus,firstStatus});
+  return JSON.stringify({...state,rejectedCache,records,integrity,journalError,trees,treeStatus,firstStatus});
 }
 const HOST = '127.0.0.1';
-const PORT = Number(process.env.PORT || 5173);
+const PORT = Number(process.argv.includes('--startup')?5174:process.env.PORT || 5173);
 async function glo(path,body={}) {
   const response=await fetch(`https://www.glo.or.th${path}`,{method:'POST',headers:{'content-type':'application/json','accept':'application/json','user-agent':'Mozilla/5.0 LuckyPixel/1.0'},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)});
   if(!response.ok) throw new Error(`GLO HTTP ${response.status}`);
@@ -165,6 +185,7 @@ function normalize(row,full=false) {
   return draw;
 }
 async function refresh() {
+  if(restoring)return;
   if(inFlight) return inFlight;
   inFlight=(async()=>{
     state.syncing=true; state.lastAttempt=new Date().toISOString();
@@ -209,19 +230,48 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
 const server=http.createServer(async(req,res)=>{
   try {
     const url=new URL(req.url,`http://${HOST}:${PORT}`);
+    if(url.pathname.startsWith('/api/journal/')){
+      const allowed=[HOST+':'+PORT,'localhost:'+PORT];
+      if(!allowed.includes(req.headers.host)||req.headers['x-lucky-pixel']!=='journal'||
+        (req.headers.origin&&req.headers.origin!=='http://'+req.headers.host)){
+        res.writeHead(403);res.end();return;
+      }
+      if(url.pathname==='/api/journal/expenses'){
+        await ledger79(req,res);
+        return;
+      }
+      if(url.pathname==='/api/journal/backup'&&req.method==='GET'){
+        const raw=await store.download();
+        res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});
+        res.end(raw);return;
+      }
+      if(url.pathname==='/api/journal/restore'&&req.method==='POST'){
+        if(restoring||state.syncing){res.writeHead(409);res.end();return;}
+        restoring=true;
+        try{
+          journal=await store.restore();
+          journalError=null;
+          res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});
+          res.end(await publicData());
+        }finally{restoring=false;}
+        return;
+      }
+    }
     if(url.pathname==='/api/first-trees' && req.method==='GET') {
       res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});
       res.end(JSON.stringify(firstTrees)); return;
     }
     if(url.pathname==='/api/data' && req.method==='GET') {
-      res.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}); res.end(publicData()); return;
+      const response=await publicData();
+      res.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}); res.end(response); return;
     }
     if(url.pathname==='/api/refresh' && req.method==='POST') {
       if(req.headers.origin && req.headers.origin!==`http://${HOST}:${PORT}` && req.headers.origin!==`http://localhost:${PORT}`) {res.writeHead(403);res.end();return;}
       // Shared cooldown applies to both manual and periodic checks.
       if(!state.lastAttempt || Date.now()-Date.parse(state.lastAttempt)>=60000) await refresh();
       else if(inFlight) await inFlight;
-      res.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});res.end(publicData());return;
+      const response=await publicData();
+      res.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});res.end(response);return;
     }
     if(url.pathname.startsWith('/api/')) {res.writeHead(404);res.end('Not found');return;}
     if(vite) {vite.middlewares(req,res);return;}

@@ -2,8 +2,11 @@ node_modules/
 .v5-python/
 data/trees-v5.json*
 data/trees-six.json*
+data/trees76.json*
 dist/
 data/cache.json
 data/predictions.json*
+data/expenses79.json*
 *.log
 data/cache-rejected-*.json
+data/journal-backups/
